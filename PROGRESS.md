@@ -6,7 +6,7 @@ Live: https://panellog.onrender.com/
 Repo: https://github.com/akiburrahman524-cyber/panellog (public, index.html + README.md)
 Owner: Akibur Rahman. Language: English with Bangla labels. Malaysia first (MYR default, Malaysian states, Malaysian plate hint).
 
-Last updated: 15 Dec 2026, 04:40 (+08).
+Last updated: 15 Dec 2026, 04:50 (+08).
 
 ---
 
@@ -25,6 +25,8 @@ Last updated: 15 Dec 2026, 04:40 (+08).
 | `/downloads/build/audit.mjs` | Width sweep 320–2560 + landscape, overflow and tap-target scan | — |
 | `/downloads/build/verify.mjs` | Dark mode: toggle, persistence, dark overflow sweep, dark print | — |
 | `/downloads/build/live.mjs`, `live2.mjs` | Live-site checks against the Render URL | — |
+| `/downloads/build/test4.mjs` | CSV export: file written, quoting, total row | — |
+| `/downloads/build/AUDIT.md` | Audit of the draft against the new car-inspection spec, with the model blocker | — |
 | `/downloads/build/audit/`, `dark/`, `shots/` | Screenshots and PDFs produced by those runs | — |
 
 Repo contents: `README.md` (55 B) and `index.html` (112,365 B). The live site serves byte-identical content (md5 matches the build).
@@ -42,7 +44,7 @@ Built and tested:
 6. Comparison: matches on panel + damage type + nearest marker, shows new, worse, improved, unchanged, not recorded now, side by side with both photos, colour-coded map, odometer change.
 7. Report: A4 print sheet with vehicle and inspection blocks, 11-shot photo record, marked panel map with legend, findings table with editable estimate per item and total, photo evidence per finding, comparison summary, notes, declaration that findings were recorded by a person and not by AI, signature lines, report reference, print footer.
 8. Local storage: IndexedDB with localStorage and in-memory fallbacks, visible storage state, autosave, saved timestamp.
-9. Export and import of an inspection file (JSON with photos inside), export all, merge on import.
+9. Export and import of an inspection file (JSON with photos inside), export all, merge on import, plus CSV export of findings with a total row (added 15 Dec, tested in test4.mjs).
 10. Light and dark theme, system default plus a header toggle remembered in localStorage, print forced to light tokens.
 11. Responsive layout from 320px to 2560px, phone-first, report tables stacked below 560px.
 
@@ -75,13 +77,15 @@ Known failures fixed during this work: home toolbar overflow at 320px; findings 
 - Deploying needs a GitHub web commit (no local git, no push token). Each update is a commit through the GitHub UI, then Render auto-deploys.
 - The repo is public because a free Render static site builds from a public repo. Making it private needs the Render GitHub app connected to this one repo.
 
-## 5. Next tasks, in order
+## 5. Next tasks, in order (set by the car-inspection spec of 15 Dec)
 
-1. Commit this PROGRESS.md to the repo.
-2. Remove scratch scripts no longer used (`dbg.mjs`, `dbg2.mjs`, `ovf.mjs`, `idbtest.*`, `shot.mjs`) after confirming nothing references them.
-3. Add SECURITY.md with the threat model for a local-only app (untrusted import files, photo handling, XSS through imported JSON) and record the checks done.
-4. Add a Playwright device matrix (phone, tablet, desktop profiles) and move the existing puppeteer checks onto it.
-5. Run Lighthouse on the live URL for mobile and record the four scores.
-6. Add a PWA manifest and service worker so the hosted copy opens offline.
-7. Add CSV export of findings for a workshop spreadsheet.
-8. Add a Bengali/English label toggle if the owner wants it, since the current build shows both at once.
+0. Done: PROGRESS.md committed, scratch scripts removed, one artifact only, CSV export, AUDIT.md written.
+1. Input: "add more" photo slots, per-image quality check (dark, blurry, car not fully visible), video upload with best-frame extraction, upload validation hardening.
+2. Colour detection (HEX, RGB, closest match) and colors.json with 150+ generic colours plus CSV import.
+3. Recolour preview: body mask, finish options, before/after slider, download.
+4. Report: colour block, damage score, editable price table by part and damage type with currency, privacy lines, share image.
+5. History: search across plate, model, findings and dates; compare from history.
+6. PWA: manifest, service worker, offline cache, online/offline indicator.
+7. Plate and face blur.
+8. Model work, blocked: needs ONNX weights for car-damage and car-parts models, a dataset licence decision, and a runtime decision for onnxruntime-web assets. This environment has no ML stack, no GPU and no labelled test set, so precision, recall and damage-area error cannot be reported honestly yet. Details in AUDIT.md section 4.
+9. SECURITY.md, Playwright device matrix, Lighthouse numbers.
