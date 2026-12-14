@@ -6,7 +6,7 @@ Live: https://panellog.onrender.com/
 Repo: https://github.com/akiburrahman524-cyber/panellog (public, index.html + README.md)
 Owner: Akibur Rahman. Language: English with Bangla labels. Malaysia first (MYR default, Malaysian states, Malaysian plate hint).
 
-Last updated: 15 Dec 2026, 04:50 (+08).
+Last updated: 15 Dec 2026, 04:45 (+08).
 
 ---
 
@@ -26,6 +26,7 @@ Last updated: 15 Dec 2026, 04:50 (+08).
 | `/downloads/build/verify.mjs` | Dark mode: toggle, persistence, dark overflow sweep, dark print | — |
 | `/downloads/build/live.mjs`, `live2.mjs` | Live-site checks against the Render URL | — |
 | `/downloads/build/test4.mjs` | CSV export: file written, quoting, total row | — |
+| `/downloads/build/test5.mjs` | Photo quality check, retake warning, add-more slot, extra photo in the report | — |
 | `/downloads/build/AUDIT.md` | Audit of the draft against the new car-inspection spec, with the model blocker | — |
 | `/downloads/build/audit/`, `dark/`, `shots/` | Screenshots and PDFs produced by those runs | — |
 
@@ -37,7 +38,8 @@ There was no PROGRESS.md before this file. There is no local git repository: the
 
 Built and tested:
 1. Vehicle and inspection details (plate, make, model, variant, year, colour, VIN, odometer, date, inspector, workshop, location, state, customer, phone, job ref, currency, notes).
-2. Guided capture: 11 fixed shots, progress count, tick per frame, retake, remove, tap-to-add sheet with camera or gallery.
+2. Guided capture: 11 fixed shots, progress count, tick per frame, retake, remove, tap-to-add sheet with camera or gallery, plus unlimited "add more" slots that appear in the report as Extra 1, Extra 2.
+2a. Per-image quality check on every photo: sharpness (Laplacian variance on a 320px copy) and brightness (mean luma plus dark-pixel share). A weak photo gets a chip on the frame ("Too dark", "Blurry", "Dark · blurry"), a count in the capture header, and a retake hint in the photo sheet. Measured, not guessed, and it only warns: the photo is still kept.
 3. Damage marking: top-view panel map, tap a panel to place a marker, part, damage type (scratch, dent, crack, rust, missing, paint), severity, length and width in cm, photo of that spot, note, estimate.
 4. Findings list: numbered, editable, deletable with confirmation.
 5. Follow-up inspection: copies vehicle details and earlier findings for review, links to the previous record.
@@ -79,8 +81,8 @@ Known failures fixed during this work: home toolbar overflow at 320px; findings 
 
 ## 5. Next tasks, in order (set by the car-inspection spec of 15 Dec)
 
-0. Done: PROGRESS.md committed, scratch scripts removed, one artifact only, CSV export, AUDIT.md written.
-1. Input: "add more" photo slots, per-image quality check (dark, blurry, car not fully visible), video upload with best-frame extraction, upload validation hardening.
+0. Done: PROGRESS.md, AUDIT.md, CSV export, one artifact, scratch scripts removed, photo quality check, add-more slots.
+1. Video upload with best-frame extraction (sharpness and brightness scoring, near-duplicate rejection), and hardening of upload validation (type, size, image-only data URLs on import).
 2. Colour detection (HEX, RGB, closest match) and colors.json with 150+ generic colours plus CSV import.
 3. Recolour preview: body mask, finish options, before/after slider, download.
 4. Report: colour block, damage score, editable price table by part and damage type with currency, privacy lines, share image.
