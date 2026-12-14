@@ -517,6 +517,14 @@ html[data-theme="dark"] .shot-add .frame{background:repeating-linear-gradient(13
 #dg [data-part]:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
 .dg-hit:focus-visible{fill:#f0e0d2}
 html[data-theme="dark"] .dg-hit:focus-visible{fill:#3a444b}
+
+/* video frame picker */
+.pick-row{display:grid; grid-template-columns:96px 1fr; gap:10px 12px; align-items:center; padding:10px 0; border-top:1px solid var(--line)}
+.pick-row img{width:96px; height:72px; object-fit:cover; border:1px solid var(--line); border-radius:2px; grid-row:span 2}
+.pick-txt strong{display:block; font-size:13px}
+.pick-txt span{font-size:12px; color:var(--ink-3)}
+.pick-row select{width:100%; min-height:38px}
+@media(min-width:560px){.pick-row{grid-template-columns:96px 1fr 220px; align-items:center} .pick-row img{grid-row:auto}}
 </style>
 </head>
 <body>
@@ -564,6 +572,7 @@ html[data-theme="dark"] .dg-hit:focus-visible{fill:#3a444b}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="file-import" accept="application/json,.json" hidden>
 <input type="file" id="file-photo" accept="image/*" hidden>
+<input type="file" id="file-video" accept="video/*" hidden>
 <script>/* Panellog — Car Damage Inspector. Vanilla JS, no network, no dependencies. */
 (function () {
 'use strict';
@@ -1133,6 +1142,7 @@ function captureView() {
     + '<div class="field" style="margin-top:14px"><label for="notes">Notes<span class="bn">নোট</span></label><textarea id="notes" placeholder="Anything the photos do not show: previous repairs, rust under the seal, a noise on the road test">' + esc(r.notes || '') + '</textarea></div>'
     + '</div></section>'
     + '<section class="card"><div class="card-h"><h2>Photo walk-around</h2>'
+    + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1;justify-content:flex-end"><button class="btn ghost sm" type="button" data-act="video">Add from video<span class="bn">ভিডিও থেকে</span></button></div>'
     + '<div class="progress" style="min-width:220px;flex:1;max-width:340px"><span class="count">' + taken + ' of ' + SHOTS.length + '</span><span class="bar-track"><span class="bar-fill" style="width:' + pct + '%"></span></span>'
     + (weak ? '<span class="badge warn" style="font-size:10.5px">' + weak + ' need a better photo</span>' : '') + '</div></div>'
     + '<div class="card-b" style="padding-bottom:0"><p style="font-size:13.5px;color:var(--ink-2)">Tap a frame to take or choose a photo. Photos are resized in this browser and never leave the device. Tap a filled frame to retake or remove it.</p></div>'
@@ -1413,6 +1423,115 @@ function refreshTotals() {
   if (el) el.textContent = money(totalOf(S.cur), S.cur.meta.currency);
 }
 
+/* ------------------------------------------------------------------- video */
+function seekTo(v, t) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const ok = () => { if (!done) { done = true; clearTimeout(timer); resolve(); } };
+    const timer = setTimeout(() => { if (!done) { done = true; resolve(); } }, 2500);
+    v.addEventListener('seeked', ok, { once: true });
+    try { v.currentTime = t; } catch (e) { clearTimeout(timer); reject(e); }
+  });
+}
+function signature(g, w, h) {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 8;
+  const cg = c.getContext('2d');
+  cg.drawImage(g.canvas, 0, 0, 8, 8);
+  const d = cg.getImageData(0, 0, 8, 8).data;
+  const out = new Float32Array(64);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) out[p] = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return out;
+}
+function sigDiff(a, b) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+function extractFrames(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.preload = 'auto'; v.muted = true; v.playsInline = true; v.src = url;
+    const cleanup = () => { URL.revokeObjectURL(url); v.remove(); };
+    v.onerror = () => { cleanup(); reject(new Error('This browser could not read that video.')); };
+    v.onloadeddata = async () => {
+      try {
+        const dur = v.duration;
+        if (!isFinite(dur) || dur <= 0) throw new Error('That video has no readable length.');
+        const picks = [];
+        const sigs = [];
+        const n = Math.min(14, Math.max(6, Math.round(dur)));
+        for (let i = 0; i < n; i++) {
+          await seekTo(v, Math.min(dur - 0.05, dur * (i + 0.5) / n));
+          const vw = v.videoWidth || 640, vh = v.videoHeight || 480;
+          const w = Math.min(900, vw);
+          const h = Math.max(1, Math.round(w * vh / vw));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const g = c.getContext('2d');
+          g.drawImage(v, 0, 0, w, h);
+          const q = photoQuality(g, w, h);
+          const sig = signature(g, w, h);
+          if (sigs.some((s2) => sigDiff(s2, sig) < 5)) continue;
+          sigs.push(sig);
+          const score = (q.sharp || 0) * Math.min(1, (q.mean || 0) / 90);
+          picks.push({ data: c.toDataURL('image/jpeg', 0.72), w: w, h: h, t: v.currentTime, q: q, score: score });
+        }
+        cleanup();
+        picks.sort((a, b) => b.score - a.score);
+        resolve(picks.slice(0, 4));
+      } catch (e) { cleanup(); reject(e); }
+    };
+  });
+}
+function emptySlotKeys(r) {
+  return shotDefs(r).filter((d) => !(r.shots && r.shots[d.key])).map((d) => d.key);
+}
+function showFramePicker(frames) {
+  const slots = emptySlotKeys(S.cur);
+  const rows = frames.map((f, i) => {
+    const note = qualityNote(f.q);
+    const target = slots[i] || '__extra';
+    const opts = slots.map((k) => '<option value="' + k + '"' + (k === target ? ' selected' : '') + '>' + esc(shotLabel(S.cur, k)) + '</option>').join('')
+      + '<option value="__extra"' + (target === '__extra' ? ' selected' : '') + '>Extra photo</option>'
+      + '<option value="__skip">Skip</option>';
+    return '<div class="pick-row">'
+      + '<img src="' + f.data + '" alt="Frame at ' + f.t.toFixed(1) + ' s">'
+      + '<div class="pick-txt"><strong>Frame at ' + f.t.toFixed(1) + ' s</strong>'
+      + '<span>' + (note ? esc(note) : 'Sharp and well lit') + '</span></div>'
+      + '<select data-frame="' + i + '" aria-label="Where to put this frame">' + opts + '</select>'
+      + '</div>';
+  }).join('');
+  openSheet('<h3>Frames from your video<span class="bn" style="margin-left:8px">ভিডিও থেকে ছবি</span></h3>'
+    + '<p>' + frames.length + ' usable frame' + (frames.length === 1 ? '' : 's') + ' found: sharp, lit and different from each other. Choose where each one goes, or skip it.</p>'
+    + rows
+    + '<div class="acts"><button class="btn ghost" type="button" data-act="sheet-close">Cancel</button>'
+    + '<button class="btn solid" type="button" data-act="frames-add">Add chosen frames</button></div>');
+  S.pendingFrames = frames;
+}
+function addChosenFrames() {
+  const frames = S.pendingFrames || [];
+  const sels = $$('#modal [data-frame]');
+  let added = 0;
+  sels.forEach((sel) => {
+    const idx = Number(sel.dataset.frame);
+    const f = frames[idx];
+    if (!f) return;
+    let target = sel.value;
+    if (target === '__skip') return;
+    if (target === '__extra') {
+      if (!S.cur.extras) S.cur.extras = [];
+      const n = S.cur.extras.length + 1;
+      target = 'x' + n;
+      S.cur.extras.push({ key: target, label: 'Extra ' + n });
+    }
+    S.cur.shots[target] = { data: f.data, w: f.w, h: f.h, ts: nowISO(), q: f.q || null };
+    added++;
+  });
+  S.pendingFrames = null;
+  closeSheet();
+  saveNow().then(() => { render(); toast(added ? 'Added ' + added + ' frame' + (added === 1 ? '' : 's') + ' from the video.' : 'No frames added.'); });
+}
+
 /* -------------------------------------------------------------------- sheet */
 function openSheet(html) {
   let m = $('#modal');
@@ -1448,13 +1567,39 @@ function pickPhoto(cb, camera) {
   inp.value = '';
   inp.click();
 }
+const IMAGE_MAX = 25 * 1024 * 1024;
+const VIDEO_MAX = 150 * 1024 * 1024;
+function checkImageFile(file) {
+  if (!file) return 'No file was chosen.';
+  if (!/^image\//.test(file.type || '')) return 'That is not an image file. Use a photo from the camera or gallery.';
+  if (file.size > IMAGE_MAX) return 'That photo is over 25 MB. Take it again at a smaller size.';
+  return '';
+}
+function checkVideoFile(file) {
+  if (!file) return 'No file was chosen.';
+  if (!/^video\//.test(file.type || '')) return 'That is not a video file.';
+  if (file.size > VIDEO_MAX) return 'That video is over 150 MB. Record a shorter clip.';
+  return '';
+}
 async function onPhotoChosen(file) {
   if (!file || !photoCb) return;
   const cb = photoCb; photoCb = null;
+  const bad = checkImageFile(file);
+  if (bad) { toast(bad, 4000); return; }
   try {
     const out = await compressImage(file, 1600, 0.72);
     await cb(out);
   } catch (e) { toast(e.message || 'That photo could not be read.'); }
+}
+async function onVideoChosen(file) {
+  const bad = checkVideoFile(file);
+  if (bad) { toast(bad, 4000); return; }
+  toast('Reading the video, this can take a few seconds…', 6000);
+  try {
+    const frames = await extractFrames(file);
+    if (!frames.length) { toast('No usable frames in that video. Try a longer or brighter clip.'); return; }
+    showFramePicker(frames);
+  } catch (e) { toast(e.message || 'That video could not be read.'); }
 }
 
 /* ------------------------------------------------------------------- export */
@@ -1499,6 +1644,27 @@ function exportAll() {
   if (!S.list.length) { toast('There is nothing to export yet.'); return; }
   download('panellog-backup-' + todayLocal() + '.json', { app: 'panellog', version: 1, exportedAt: nowISO(), inspections: S.list });
 }
+function isImageDataUrl(v) {
+  return typeof v === 'string' && v.length < 8 * 1024 * 1024 && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+}
+function cleanImported(rec) {
+  if (rec.shots && typeof rec.shots === 'object') {
+    Object.keys(rec.shots).forEach((k) => {
+      const sh = rec.shots[k];
+      if (!sh || !isImageDataUrl(sh.data)) delete rec.shots[k];
+    });
+  }
+  if (Array.isArray(rec.damages)) {
+    rec.damages = rec.damages.filter((d) => d && typeof d.part === 'string' && typeof d.type === 'string').map((d) => {
+      if (d.photo && !isImageDataUrl(d.photo.data)) d.photo = null;
+      if (typeof d.note === 'string') d.note = d.note.slice(0, 2000);
+      return d;
+    });
+  }
+  if (Array.isArray(rec.extras)) rec.extras = rec.extras.filter((e) => e && typeof e.key === 'string').slice(0, 20);
+  if (typeof rec.notes === 'string') rec.notes = rec.notes.slice(0, 5000);
+  return rec;
+}
 function validInspection(o) {
   return o && typeof o === 'object' && typeof o.id === 'string' && o.vehicle && typeof o.vehicle === 'object' && Array.isArray(o.damages);
 }
@@ -1516,6 +1682,7 @@ async function importText(text) {
     if (!rec.shots) rec.shots = {};
     if (!rec.meta) rec.meta = blankInspection().meta;
     if (!rec.vehicle) rec.vehicle = blankInspection().vehicle;
+    cleanImported(rec);
     const exists = S.list.find((x) => x.id === rec.id);
     if (exists) replaced++; else added++;
     await store.put(rec);
@@ -1588,6 +1755,8 @@ async function onClick(e) {
       await saveNow(); closeSheet(); render();
       return;
     }
+    if (act === 'video') { const inp = $('#file-video'); if (inp) { inp.value = ''; inp.click(); } return; }
+    if (act === 'frames-add') { addChosenFrames(); return; }
     if (act === 'shot-extra') {
       if (!S.cur.extras) S.cur.extras = [];
       const n = S.cur.extras.length + 1;
@@ -1735,6 +1904,12 @@ function onChange(e) {
   if (el.id === 'file-import') {
     const f = el.files && el.files[0];
     if (f) { const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); }
+    el.value = '';
+    return;
+  }
+  if (el.id === 'file-video') {
+    const f = el.files && el.files[0];
+    if (f) onVideoChosen(f);
     el.value = '';
     return;
   }
