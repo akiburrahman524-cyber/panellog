@@ -1,0 +1,87 @@
+# Panellog — Car Damage Inspector
+
+Free, no-signup browser tool for recording car damage by hand: guided photos, panel-by-panel marking, comparison against an earlier inspection, and a printable A4 report. Everything stays in the browser. No account, no server, no AI detection.
+
+Live: https://panellog.onrender.com/
+Repo: https://github.com/akiburrahman524-cyber/panellog (public, index.html + README.md)
+Owner: Akibur Rahman. Language: English with Bangla labels. Malaysia first (MYR default, Malaysian states, Malaysian plate hint).
+
+Last updated: 15 Dec 2026, 04:40 (+08).
+
+---
+
+## 1. What exists today (verified on disk, not from memory)
+
+| Path | What it is | Size |
+| --- | --- | --- |
+| `/downloads/build/shell.html` | HTML shell: head, header, step nav, view container, theme bootstrap script | 60 lines |
+| `/downloads/build/app.css` | All styles: tokens, light + dark themes, print sheet, responsive rules | 496 lines |
+| `/downloads/build/app.js` | Whole app: storage, routing, views, comparison, report, export/import, theme | 1,103 lines |
+| `/downloads/build/build.mjs` | Inlines CSS and JS into one HTML file | 9 lines |
+| `/downloads/index.html` | Built artifact, single file, 112,365 bytes, md5 60b6d4006bcfaaf69adc5c0e77bf18e6 | 112,365 B |
+| `/downloads/build/test.mjs` | Desktop flow test (create, photos, findings, report, follow-up, compare, reload, export) | — |
+| `/downloads/build/test2.mjs` | Phone flow at 390/320, touch tap, export, delete, import round trip | — |
+| `/downloads/build/test3.mjs` | Edge cases: empty report, long text, currency switch, finding delete | — |
+| `/downloads/build/audit.mjs` | Width sweep 320–2560 + landscape, overflow and tap-target scan | — |
+| `/downloads/build/verify.mjs` | Dark mode: toggle, persistence, dark overflow sweep, dark print | — |
+| `/downloads/build/live.mjs`, `live2.mjs` | Live-site checks against the Render URL | — |
+| `/downloads/build/audit/`, `dark/`, `shots/` | Screenshots and PDFs produced by those runs | — |
+
+Repo contents: `README.md` (55 B) and `index.html` (112,365 B). The live site serves byte-identical content (md5 matches the build).
+
+There was no PROGRESS.md before this file. There is no local git repository: the repo on GitHub is the only version history, updated by web commits.
+
+## 2. Feature status
+
+Built and tested:
+1. Vehicle and inspection details (plate, make, model, variant, year, colour, VIN, odometer, date, inspector, workshop, location, state, customer, phone, job ref, currency, notes).
+2. Guided capture: 11 fixed shots, progress count, tick per frame, retake, remove, tap-to-add sheet with camera or gallery.
+3. Damage marking: top-view panel map, tap a panel to place a marker, part, damage type (scratch, dent, crack, rust, missing, paint), severity, length and width in cm, photo of that spot, note, estimate.
+4. Findings list: numbered, editable, deletable with confirmation.
+5. Follow-up inspection: copies vehicle details and earlier findings for review, links to the previous record.
+6. Comparison: matches on panel + damage type + nearest marker, shows new, worse, improved, unchanged, not recorded now, side by side with both photos, colour-coded map, odometer change.
+7. Report: A4 print sheet with vehicle and inspection blocks, 11-shot photo record, marked panel map with legend, findings table with editable estimate per item and total, photo evidence per finding, comparison summary, notes, declaration that findings were recorded by a person and not by AI, signature lines, report reference, print footer.
+8. Local storage: IndexedDB with localStorage and in-memory fallbacks, visible storage state, autosave, saved timestamp.
+9. Export and import of an inspection file (JSON with photos inside), export all, merge on import.
+10. Light and dark theme, system default plus a header toggle remembered in localStorage, print forced to light tokens.
+11. Responsive layout from 320px to 2560px, phone-first, report tables stacked below 560px.
+
+Not built (listed, not claimed):
+- No automated detection of any kind, by design; the report says so.
+- No REST API, webhooks, or CSV/Excel import. Only the JSON inspection file.
+- No PWA: no manifest, no service worker, no install prompt. It works offline once open from disk, but there is no offline cache for the hosted copy.
+- No SECURITY.md and no formal OWASP review.
+- No Playwright suite. All automated tests use puppeteer-core against the installed Chrome. Device coverage is width emulation, not real device profiles.
+- No Lighthouse run. No performance numbers recorded.
+- No unit test framework; logic is covered by the end-to-end scripts above.
+- No roles, accounts, server-side validation, CSRF, cookies or headers: the app has no server and no accounts, so those gates do not apply as written.
+- No Bengali/English toggle: every label is bilingual at once.
+
+## 3. Test evidence (what actually ran)
+
+| Run | Result |
+| --- | --- |
+| test.mjs (desktop 1280) | all checks pass, 0 console errors |
+| test2.mjs (phone 390 and 320) | all checks pass, no sideways scroll, import restored record with photos |
+| test3.mjs (edge cases) | all checks pass after fixes: long plate and 600-char note no longer overflow, delete button present, currency switch re-renders totals |
+| audit.mjs (320, 375, 390, 414, 768, 820, 1024, 1280, 1440, 1920, 2560 + landscape 844×390) | no horizontal scroll on any view at any width, no tap target under 32px, 0 console errors |
+| verify.mjs (dark mode) | toggle works, survives reload, no overflow at 320–1920, print PDF stays white |
+| live.mjs, live2.mjs (Render URL) | 200, served bytes equal the build, 11 frames tappable, record survives reload, print fires, theme toggles and persists, no overflow 320–1440, 0 console errors |
+
+Known failures fixed during this work: home toolbar overflow at 320px; findings table needing sideways scroll on phones; tap targets under 44px; inputs under 16px; report section page-break waste; estimate column showing no currency.
+
+## 4. Blockers and placeholders
+
+- Deploying needs a GitHub web commit (no local git, no push token). Each update is a commit through the GitHub UI, then Render auto-deploys.
+- The repo is public because a free Render static site builds from a public repo. Making it private needs the Render GitHub app connected to this one repo.
+
+## 5. Next tasks, in order
+
+1. Commit this PROGRESS.md to the repo.
+2. Remove scratch scripts no longer used (`dbg.mjs`, `dbg2.mjs`, `ovf.mjs`, `idbtest.*`, `shot.mjs`) after confirming nothing references them.
+3. Add SECURITY.md with the threat model for a local-only app (untrusted import files, photo handling, XSS through imported JSON) and record the checks done.
+4. Add a Playwright device matrix (phone, tablet, desktop profiles) and move the existing puppeteer checks onto it.
+5. Run Lighthouse on the live URL for mobile and record the four scores.
+6. Add a PWA manifest and service worker so the hosted copy opens offline.
+7. Add CSV export of findings for a workshop spreadsheet.
+8. Add a Bengali/English label toggle if the owner wants it, since the current build shows both at once.
