@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panellog · Car Damage Inspector</title>
+<meta name="description" content="Record car damage by hand: guided photos, panel-by-panel marking, before-and-after comparison, and a printable report. Everything stays in your browser.">
+<meta name="theme-color" content="#131a1f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131a1f'/%3E%3Cpath d='M9 22V10h6.2c2.6 0 4.3 1.4 4.3 3.7 0 1.7-1 2.9-2.6 3.3L21 22h-3.3l-3.4-4.5H12V22H9zm3-7h3c1.1 0 1.8-.5 1.8-1.4S16.1 12 15 12h-3v3z' fill='%23f4f1ea'/%3E%3Ccircle cx='24' cy='10' r='2' fill='%23a8501f'/%3E%3C/svg%3E">
+<style>/* Panellog — Car Damage Inspector. Single-file app, no external assets. */
+:root{
+  --ink:#131a1f; --ink-2:#3b464e; --ink-3:#6d777e; --ink-4:#9aa2a8;
+  --paper:#f2efe9; --panel:#fffdf9; --panel-2:#f8f5ef;
+  --line:#ddd6c9; --line-2:#c9c1b2;
+  --accent:#a8501f; --accent-ink:#8a3f14; --accent-soft:#f3e3d8;
+  --ok:#2c6b52; --ok-soft:#e2ede7; --warn:#9d3320; --warn-soft:#f6e2dc;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Hoefler Text",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --bnfont:"Noto Sans Bengali","Hind Siliguri","Bangla MN","Nirmala UI","Kohinoor Bangla",var(--sans);
+  --r:3px; --shadow:0 1px 2px rgba(19,26,31,.05),0 8px 24px -18px rgba(19,26,31,.35);
+  --pad:clamp(16px,3.4vw,34px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink); overflow-wrap:break-word;
+  font:400 15px/1.55 var(--sans); font-feature-settings:"kern" 1;
+  -webkit-font-smoothing:antialiased;
+  background-image:linear-gradient(180deg,#f6f3ee 0,#f2efe9 320px,#f2efe9 100%);
+}
+h1,h2,h3,h4{font-family:var(--serif); font-weight:400; letter-spacing:-.02em; margin:0}
+p{margin:0}
+a{color:inherit}
+button{font:inherit; color:inherit}
+.bn{font-family:var(--bnfont); font-size:.82em; color:var(--ink-3); font-weight:400; letter-spacing:0; line-height:1.35}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:99}
+.skip:focus{left:8px;top:8px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* ---------- top bar ---------- */
+.bar{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:18px var(--pad) 14px; border-bottom:1px solid var(--line);
+  background:rgba(250,247,242,.92); backdrop-filter:blur(8px);
+  position:sticky; top:0; z-index:30;
+}
+.mark{display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink)}
+.mark-glyph{width:30px;height:30px;flex:none;color:var(--ink)}
+.mark-txt{display:flex; flex-direction:column; line-height:1.1}
+.mark-txt strong{font-family:var(--serif); font-size:19px; font-weight:600; letter-spacing:.14em; text-transform:uppercase}
+.mark-sub{font-size:11px; letter-spacing:.06em; color:var(--ink-3); text-transform:uppercase; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; margin-top:2px}
+.mark-sub .bn{text-transform:none; font-size:11.5px}
+.bar-actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+
+.btn{
+  display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  min-height:40px; padding:0 14px; border-radius:var(--r); border:1px solid var(--line-2);
+  background:var(--panel); color:var(--ink); cursor:pointer; text-decoration:none;
+  font-size:13px; letter-spacing:.02em; line-height:1.1; text-align:left;
+  transition:background .15s,border-color .15s,transform .06s;
+}
+.btn .bn{font-size:11px; display:block}
+.btn:hover{background:var(--panel-2); border-color:var(--ink-4)}
+.btn:active{transform:translateY(1px)}
+.btn.solid{background:var(--ink); border-color:var(--ink); color:#fbf9f5}
+.btn.solid:hover{background:#202b33}
+.btn.solid .bn{color:#c8cdd1}
+.btn.accent{background:var(--accent); border-color:var(--accent); color:#fff8f3}
+.btn.accent .bn{color:#f7dfd1}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:32px; padding:0 10px; font-size:12px}
+.btn.sm .bn{display:none}
+.btn[disabled]{opacity:.45; cursor:not-allowed}
+.btn.block{width:100%}
+
+/* ---------- steps ---------- */
+.steps{
+  display:flex; gap:2px; padding:0 var(--pad); background:rgba(250,247,242,.92);
+  border-bottom:1px solid var(--line); position:sticky; top:69px; z-index:29;
+  overflow-x:auto; scrollbar-width:none;
+}
+.steps::-webkit-scrollbar{display:none}
+.step{
+  display:flex; align-items:baseline; gap:8px; padding:11px 12px 12px; text-decoration:none;
+  color:var(--ink-3); border-bottom:2px solid transparent; white-space:nowrap; flex:none;
+}
+.step-n{font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--ink-3)}
+.step-t{font-size:13px; display:flex; flex-direction:column; line-height:1.15; color:var(--ink-2)}
+.step-t .bn{font-size:10.5px; margin-top:1px}
+.step:hover{color:var(--ink)}
+.step[aria-current="page"]{color:var(--ink); border-bottom-color:var(--accent)}
+.step[aria-current="page"] .step-n{color:var(--accent)}
+.step[aria-disabled="true"]{opacity:.42; pointer-events:none}
+
+/* ---------- layout ---------- */
+#view{max-width:1180px; margin:0 auto; padding:var(--pad) var(--pad) 64px}
+.view-head{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:22px}
+.view-head h1{font-size:clamp(26px,4.2vw,36px); line-height:1.05}
+.view-head .kicker{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); display:block; margin-bottom:8px}
+.view-head p.lede{color:var(--ink-2); max-width:58ch; margin-top:10px; font-size:14.5px}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow)}
+.card + .card{margin-top:18px}
+.card-h{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+.card-h h2{font-size:17px}
+.card-h .hint{font-size:12px; color:var(--ink-3)}
+.card-b{padding:18px}
+.card-b.tight{padding:0}
+.split{display:grid; grid-template-columns:1fr; gap:18px}
+@media(min-width:900px){.split.two{grid-template-columns:1.15fr .85fr} .split.half{grid-template-columns:1fr 1fr}}
+
+/* ---------- fields ---------- */
+.grid{display:grid; gap:14px; grid-template-columns:1fr}
+@media(min-width:560px){.grid.g2{grid-template-columns:1fr 1fr} .grid.g3{grid-template-columns:1fr 1fr 1fr}}
+.field{display:flex; flex-direction:column; gap:5px; min-width:0}
+.field > label,.field > .lbl{font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); display:flex; gap:6px; align-items:baseline; flex-wrap:wrap}
+.field > label .bn,.field > .lbl .bn{text-transform:none; letter-spacing:0}
+input[type=text],input[type=number],input[type=date],input[type=tel],select,textarea{
+  width:100%; min-height:40px; padding:9px 11px; border:1px solid var(--line-2); border-radius:var(--r);
+  background:#fff; color:var(--ink); font:400 14.5px/1.4 var(--sans);
+}
+textarea{min-height:74px; resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--ink-3); outline:none; box-shadow:0 0 0 3px rgba(168,80,31,.12)}
+input.plate{font-family:var(--mono); letter-spacing:.12em; text-transform:uppercase; font-size:16px}
+input.plate::placeholder{text-transform:none; letter-spacing:.02em}
+input.num{font-variant-numeric:tabular-nums}
+select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--ink-3) 50%),linear-gradient(135deg,var(--ink-3) 50%,transparent 50%); background-position:calc(100% - 17px) 17px,calc(100% - 12px) 17px; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:32px}
+.field-note{font-size:12px; color:var(--ink-3)}
+
+/* chips */
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{
+  border:1px solid var(--line-2); background:#fff; border-radius:999px; padding:7px 12px; cursor:pointer;
+  font-size:13px; line-height:1.15; display:inline-flex; align-items:center; gap:6px; min-height:34px;
+}
+.chip .bn{font-size:11px}
+.chip:hover{border-color:var(--ink-4)}
+.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#fbf9f5}
+.chip[aria-pressed="true"] .bn{color:#c8cdd1}
+.chip.dot::before{content:""; width:8px; height:8px; border-radius:50%; background:currentColor; opacity:.5}
+.chip.sev1::before{background:#c9a227}.chip.sev2::before{background:#c1731f}.chip.sev3::before{background:#a5271b}
+
+/* ---------- home ---------- */
+.hero{display:grid; gap:20px; grid-template-columns:1fr; align-items:start}
+@media(min-width:900px){.hero{grid-template-columns:1.05fr .95fr; gap:34px}}
+.hero-copy h1{font-size:clamp(30px,5.2vw,46px); line-height:1.02; letter-spacing:-.03em}
+.hero-copy h1 em{font-style:italic; color:var(--accent)}
+.hero-copy .bn-line{font-family:var(--bnfont); font-size:15px; color:var(--ink-2); margin-top:12px}
+.hero-copy p{margin-top:14px; color:var(--ink-2); max-width:52ch}
+.hero-pts{list-style:none; padding:0; margin:20px 0 0; display:grid; gap:9px}
+.hero-pts li{display:flex; gap:10px; font-size:13.5px; color:var(--ink-2); align-items:flex-start}
+.hero-pts .n{font-family:var(--mono); font-size:11px; color:var(--accent); padding-top:2px; flex:none; width:20px}
+.hero-meta{display:flex; gap:20px; flex-wrap:wrap; margin-top:26px; padding-top:16px; border-top:1px solid var(--line); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3)}
+.hero-art{border:1px solid var(--line); border-radius:var(--r); background:
+  radial-gradient(120% 90% at 70% 0%,#fffdf9 0,#f6f2ea 60%,#efe9df 100%);
+  padding:22px 18px 30px; box-shadow:var(--shadow); position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center}
+.hero-art svg{width:100%; max-width:262px; height:auto; display:block}
+.hero-art .art-cap{position:absolute; left:18px; bottom:14px; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-4)}
+
+.list{display:flex; flex-direction:column}
+.row-item{
+  display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center;
+  padding:14px 18px; border-top:1px solid var(--line); text-decoration:none; color:inherit;
+}
+.row-item:first-child{border-top:0}
+.row-item:hover{background:var(--panel-2)}
+.plate{font-family:var(--mono); font-size:13px; letter-spacing:.1em; border:1px solid var(--ink); border-radius:2px; padding:4px 7px; background:#fff; overflow-wrap:anywhere; max-width:200px}
+.plate.empty{color:var(--ink-4); border-style:dashed; border-color:var(--line-2)}
+.row-main strong{display:block; font-weight:600; font-size:14.5px}
+.row-main span{font-size:12.5px; color:var(--ink-3)}
+.row-meta{text-align:right; font-size:12px; color:var(--ink-3); display:flex; gap:10px; align-items:center}
+.badge{display:inline-flex; align-items:center; gap:5px; font-size:11px; letter-spacing:.05em; text-transform:uppercase; padding:3px 7px; border-radius:2px; background:var(--panel-2); border:1px solid var(--line); color:var(--ink-2)}
+.badge.warn{background:var(--warn-soft); border-color:#e8c3b9; color:var(--warn)}
+.badge.ok{background:var(--ok-soft); border-color:#bcd6c9; color:var(--ok)}
+.badge.accent{background:var(--accent-soft); border-color:#e6c9b4; color:var(--accent-ink)}
+.empty{padding:34px 20px; text-align:center; color:var(--ink-3); font-size:14px}
+.empty strong{display:block; color:var(--ink); font-family:var(--serif); font-size:18px; margin-bottom:6px}
+
+/* ---------- capture ---------- */
+.progress{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.progress .count{font-family:var(--mono); font-size:13px; letter-spacing:.06em}
+.bar-track{flex:1; min-width:120px; height:4px; background:var(--line); border-radius:2px; overflow:hidden}
+.bar-fill{height:100%; background:var(--accent); width:0; transition:width .3s}
+.shots{display:grid; gap:12px; grid-template-columns:repeat(2,1fr); padding:18px}
+@media(min-width:640px){.shots{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){.shots{grid-template-columns:repeat(4,1fr)}}
+.shot{
+  position:relative; border:1px solid var(--line-2); border-radius:var(--r); background:#fff;
+  padding:0; cursor:pointer; text-align:left; overflow:hidden; display:flex; flex-direction:column;
+  transition:border-color .15s, box-shadow .15s;
+}
+.shot:hover{border-color:var(--ink-4); box-shadow:var(--shadow)}
+.shot .frame{position:relative; aspect-ratio:4/3; background:
+  repeating-linear-gradient(135deg,#f7f4ee 0 9px,#f2eee7 9px 18px); display:flex; align-items:center; justify-content:center; overflow:hidden}
+.shot .frame img{width:100%; height:100%; object-fit:cover; display:block}
+.shot .frame .cam{color:var(--ink-4); display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; letter-spacing:.08em; text-transform:uppercase}
+.shot .frame .cam svg{width:22px;height:22px}
+.shot .cap{display:flex; align-items:center; gap:8px; padding:9px 11px; border-top:1px solid var(--line); background:var(--panel)}
+.shot .cap .idx{font-family:var(--mono); font-size:10.5px; color:var(--ink-4)}
+.shot .cap .nm{font-size:12.5px; line-height:1.15; display:flex; flex-direction:column}
+.shot .cap .nm .bn{font-size:10.5px}
+.tick{
+  position:absolute; top:8px; right:8px; width:22px; height:22px; border-radius:50%;
+  background:var(--ok); color:#fff; display:flex; align-items:center; justify-content:center;
+  font-size:12px; box-shadow:0 1px 4px rgba(0,0,0,.25);
+}
+.shot.done{border-color:#bcd6c9}
+.shot.done .frame{background:#eef2ee}
+
+/* ---------- damage marking ---------- */
+.mark-grid{display:grid; gap:18px; grid-template-columns:1fr}
+.mark-col-side{display:flex; flex-direction:column; gap:18px; min-width:0}
+@media(min-width:880px){.mark-grid{grid-template-columns:minmax(290px,350px) minmax(0,1fr); align-items:start}
+.mark-col-diagram{position:sticky; top:130px}}
+.diagram-wrap{background:
+  radial-gradient(120% 80% at 50% 0%,#fffdf9,#f6f2ea 70%,#efe9de); border:1px solid var(--line); border-radius:var(--r); padding:12px; position:relative; max-width:330px; margin:0 auto}
+.diagram-wrap svg{width:100%; height:auto; display:block; touch-action:manipulation}
+.dg-part{cursor:pointer; transition:fill .12s}
+.dg-hit{cursor:pointer}
+.dg-hit:hover{fill:#e3d8c6}
+.dg-part:hover{fill:#e0d5c3}
+.dg-part[data-sel="1"]{fill:#f2ddcd !important; stroke:var(--accent); stroke-width:1.8}
+.dg-glass[data-sel="1"]{fill:#e6d6c8 !important; stroke:var(--accent); stroke-width:1.8}
+.dg-glass{cursor:pointer}
+.dg-glass:hover{fill:#cfdde0}
+.dg-wheel{fill:#3b464e; stroke:#2a333a; stroke-width:1; cursor:pointer}
+.dg-line{fill:none; stroke:#b7ae9f; stroke-width:.8}
+.dg-markers{position:absolute; inset:12px; pointer-events:none}
+.marker{
+  position:absolute; transform:translate(-50%,-50%); width:22px; height:22px; border-radius:50%;
+  background:var(--accent); color:#fff; font:600 11px/22px var(--mono); text-align:center;
+  box-shadow:0 0 0 2px #fffdf9, 0 1px 4px rgba(0,0,0,.3); cursor:pointer; pointer-events:auto;
+}
+.marker.sel{background:var(--ink); box-shadow:0 0 0 2px #fffdf9,0 0 0 4px var(--accent)}
+.marker.gone{background:var(--ink-3)}
+.dg-hint{font-size:12px; color:var(--ink-3); margin-top:8px; display:flex; gap:8px; align-items:center}
+
+.dmg-list{display:flex; flex-direction:column; border-top:1px solid var(--line)}
+.dmg{
+  display:grid; grid-template-columns:auto 1fr auto auto; gap:12px; align-items:center;
+  padding:12px 16px; border-bottom:1px solid var(--line); cursor:pointer; background:none; border-left:0;border-right:0;border-top:0; text-align:left; width:100%;
+}
+.dmg:hover{background:var(--panel-2)}
+.dmg.sel{background:var(--accent-soft)}
+.dmg .no{font-family:var(--mono); font-size:11px; color:#fff; background:var(--accent); width:20px;height:20px;border-radius:50%; display:flex;align-items:center;justify-content:center; margin-top:1px}
+.dmg.sel .no{background:var(--ink)}
+.dmg .txt strong{font-size:13.5px; font-weight:600; display:block}
+.dmg .txt span{font-size:12px; color:var(--ink-3)}
+.dmg .est{font-family:var(--mono); font-size:12.5px; color:var(--ink-2); white-space:nowrap}
+.dmg-photo{width:52px;height:40px;border-radius:2px;object-fit:cover;border:1px solid var(--line)}
+.dmg-photo.none{display:flex;align-items:center;justify-content:center;background:var(--panel-2);color:var(--ink-4);font-size:10px;text-align:center;line-height:1.1}
+
+.form-panel{border:1px solid var(--line); border-radius:var(--r); background:var(--panel); padding:16px}
+.form-panel h3{font-size:16px; margin-bottom:12px; display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+.form-actions{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap}
+
+/* ---------- compare ---------- */
+.cmp-summary{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+@media(min-width:640px){.cmp-summary{grid-template-columns:repeat(4,1fr)}}
+.cmp-stat{border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; background:var(--panel)}
+.cmp-stat .k{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); display:block}
+.cmp-stat .v{font-family:var(--serif); font-size:26px; line-height:1.1; margin-top:2px}
+.cmp-stat.new{border-left:3px solid var(--warn)}
+.cmp-stat.worse{border-left:3px solid var(--accent)}
+.cmp-stat.same{border-left:3px solid var(--ink-4)}
+.cmp-stat.gone{border-left:3px solid var(--ok)}
+.cmp-row{display:grid; grid-template-columns:1fr; gap:8px; padding:14px 16px; border-top:1px solid var(--line)}
+.cmp-pair{display:grid; grid-template-columns:1fr; gap:8px}
+@media(min-width:720px){.cmp-pair{grid-template-columns:1fr 1fr; gap:12px; align-items:start}}
+.cmp-cell{border:1px solid var(--line); border-radius:var(--r); padding:10px; background:#fff; display:flex; gap:10px; align-items:flex-start; min-height:76px}
+.cmp-cell.empty{background:var(--panel-2); color:var(--ink-4); align-items:center; justify-content:center; font-size:12px; font-style:italic}
+.cmp-cell img{width:74px;height:56px;object-fit:cover;border-radius:2px;border:1px solid var(--line); flex:none}
+.cmp-cell .c-txt strong{font-size:13px; display:block}
+.cmp-cell .c-txt span{font-size:12px; color:var(--ink-3)}
+.cmp-cell .c-txt em{font-style:normal; font-family:var(--mono); font-size:11px; color:var(--ink-3); display:block; margin-top:2px}
+.cmp-label{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:2px}
+.cmp-side{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-4)}
+
+/* ---------- report ---------- */
+.report{background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:clamp(14px,3.5vw,44px); box-shadow:var(--shadow)}
+.tbl-scroll{overflow-x:auto; margin:0}
+@media print{.tbl-scroll{overflow:visible}}
+.rp-head{display:flex; justify-content:space-between; gap:18px; align-items:flex-start; border-bottom:2px solid var(--ink); padding-bottom:14px; flex-wrap:wrap}
+.rp-brand strong{font-family:var(--serif); font-size:18px; letter-spacing:.16em; text-transform:uppercase}
+.rp-brand span{display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); margin-top:3px}
+.rp-title{text-align:right; margin-left:auto}
+.rp-title h2{font-size:clamp(20px,3vw,26px)}
+.rp-title .bn{display:block; margin-top:3px}
+.rp-title .ref{font-family:var(--mono); font-size:11.5px; color:var(--ink-3); margin-top:6px; display:block}
+.rp-sec{margin-top:26px}
+.rp-sec > h3{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-ink); font-family:var(--sans); font-weight:600; padding-bottom:6px; border-bottom:1px solid var(--line); margin-bottom:12px; display:flex; justify-content:space-between; gap:10px}
+.rp-sec > h3 .bn{letter-spacing:0; text-transform:none; color:var(--ink-3); font-weight:400}
+.rp-sec p, .rp-sec .decl, .ev .bd{overflow-wrap:anywhere}
+.defs{display:grid; grid-template-columns:1fr; gap:0}
+@media(min-width:620px){.defs{grid-template-columns:1fr 1fr; column-gap:28px}}
+.def{display:flex; justify-content:space-between; gap:12px; min-width:0; padding:6px 0; border-bottom:1px dotted var(--line-2); font-size:13.5px}
+.def dt{color:var(--ink-3); margin:0}
+.def dd{margin:0; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; min-width:0}
+.shot-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+@media(min-width:620px){.shot-grid{grid-template-columns:repeat(4,1fr)}}
+.shot-cell{border:1px solid var(--line); border-radius:2px; overflow:hidden; background:var(--panel-2)}
+.shot-cell img{width:100%; aspect-ratio:4/3; object-fit:cover; display:block}
+.shot-cell .miss{aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; font-size:10.5px; color:var(--ink-4); text-align:center; padding:4px; font-style:italic}
+.shot-cell figcaption{font-size:10px; letter-spacing:.04em; padding:4px 6px; color:var(--ink-2); border-top:1px solid var(--line); background:#fff}
+table.tbl{width:100%; border-collapse:collapse; font-size:13px}
+table.tbl th{text-align:left; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--ink); white-space:nowrap}
+table.tbl td{padding:8px; border-bottom:1px solid var(--line); vertical-align:top}
+table.tbl td.n,table.tbl th.n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+table.tbl tfoot td{border-top:1px solid var(--ink); border-bottom:none; font-weight:600; font-size:14px}
+.evidence{display:grid; gap:12px; grid-template-columns:1fr}
+@media(min-width:620px){.evidence{grid-template-columns:1fr 1fr}}
+.ev{border:1px solid var(--line); border-radius:2px; overflow:hidden; display:grid; grid-template-columns:104px 1fr; gap:0; break-inside:avoid}
+.ev .ph{background:var(--panel-2); display:flex; align-items:center; justify-content:center}
+.ev .ph img{width:100%; height:100%; object-fit:cover; display:block; min-height:80px}
+.ev .ph .none{font-size:10px; color:var(--ink-4); text-align:center; padding:8px; font-style:italic}
+.ev .bd{padding:8px 10px}
+.ev .bd strong{font-size:12.5px; display:block}
+.ev .bd span{font-size:11.5px; color:var(--ink-3); display:block}
+.ev .bd .loc{font-family:var(--mono); font-size:10px; color:var(--ink-4); margin-top:3px}
+.decl{border:1px solid var(--line-2); border-left:3px solid var(--ink); background:var(--panel-2); padding:12px 14px; font-size:12.5px; color:var(--ink-2)}
+.decl strong{color:var(--ink)}
+.sign{display:grid; grid-template-columns:1fr; gap:26px; margin-top:28px}
+@media(min-width:620px){.sign{grid-template-columns:1fr 1fr}}
+.sign .line{border-bottom:1px solid var(--ink); height:40px}
+.sign .lbl{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); padding-top:6px; display:flex; justify-content:space-between; gap:8px}
+.est-input{width:92px; text-align:right; font-family:var(--mono); font-size:12.5px; min-height:28px; padding:3px 6px; border:1px solid var(--line-2); border-radius:2px}
+.est-input:focus{border-color:var(--accent)}
+.money{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.report-actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; align-items:center}
+
+/* diagram in report */
+.rp-diagram{display:grid; grid-template-columns:200px 1fr; gap:16px; align-items:start}
+@media(max-width:520px){.rp-diagram{grid-template-columns:1fr}}
+.rp-diagram svg{width:100%; max-width:190px; height:auto}
+.rp-legend{display:flex; flex-direction:column; gap:4px; font-size:12px}
+.rp-legend div{display:flex; gap:8px; align-items:baseline}
+.rp-legend .k{font-family:var(--mono); font-size:10.5px; background:var(--accent); color:#fff; width:16px;height:16px;border-radius:50%; display:inline-flex;align-items:center;justify-content:center; flex:none; font-style:normal}
+
+/* toast + foot */
+.toast{
+  position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0; pointer-events:none;
+  background:var(--ink); color:#fbf9f5; padding:11px 16px; border-radius:var(--r); font-size:13px;
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.5); transition:opacity .2s,transform .2s; z-index:60; max-width:90vw;
+}
+.toast.on{opacity:1; transform:translate(-50%,0)}
+.foot{max-width:1180px; margin:0 auto; padding:0 var(--pad) 40px; display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--ink-4); border-top:1px solid var(--line); padding-top:14px}
+.foot-store{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase}
+
+/* modal for new inspection / confirm */
+.modal{position:fixed; inset:0; background:rgba(19,26,31,.42); display:flex; align-items:center; justify-content:center; padding:16px; z-index:70}
+.modal[hidden]{display:none}
+.modal .sheet{background:var(--panel); border-radius:var(--r); border:1px solid var(--line); max-width:520px; width:100%; max-height:92vh; overflow:auto; padding:22px}
+.modal h3{font-size:20px; margin-bottom:6px}
+.modal p{color:var(--ink-2); font-size:13.5px; margin-bottom:16px}
+.modal .acts{display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:18px}
+
+/* print */
+@media print{
+  @page{size:A4; margin:13mm 12mm 16mm}
+  html,body{background:#fff!important; background-image:none!important}
+  .bar,.steps,.foot,.toast,.no-print,.report-actions,.modal{display:none!important}
+  #view{max-width:none; padding:0; margin:0}
+  .report{border:none; box-shadow:none; padding:0; border-radius:0}
+  .rp-sec{break-inside:avoid}
+  .rp-sec.allow-break{break-inside:auto}
+  .rp-sec > h3{break-after:avoid}
+  .shot-cell,.ev{break-inside:avoid}
+  .evidence,.shot-grid{break-inside:auto}
+  .ev{break-inside:avoid}
+  table.tbl{break-inside:auto}
+  table.tbl tr{break-inside:avoid}
+  .sign{break-inside:avoid}
+  a{text-decoration:none; color:inherit}
+  .est-input{border:none!important; padding:0; width:auto; background:transparent; appearance:none; -moz-appearance:textfield}
+  .est-input::-webkit-outer-spin-button,.est-input::-webkit-inner-spin-button{display:none}
+  .rp-foot{position:fixed; bottom:0; left:0; right:0; font-size:9px; color:#666; border-top:1px solid #ccc; padding-top:3px; display:flex; justify-content:space-between}
+}
+.rp-foot{display:none}
+@media print{.rp-foot{display:flex}}
+@media (max-width:600px){
+  .only-wide{display:none}
+  .bar{padding:14px var(--pad) 12px; position:static; flex-wrap:wrap; gap:10px}
+  .bar-actions{width:100%; justify-content:flex-end; gap:6px}
+  .bar-actions .btn{flex:0 0 auto; min-height:38px; font-size:12px}
+  .step{padding:9px 9px 10px}
+  .step-t{font-size:12px}
+  .steps{position:static; top:auto}
+  .row-item{grid-template-columns:1fr; gap:8px}
+  .row-meta{justify-content:flex-start}
+  .mark-sub .bn{display:none}
+  .view-head{margin-bottom:16px}
+  .card-b{padding:14px}
+  .shots{padding:12px; gap:10px}
+  .dmg{grid-template-columns:auto 1fr auto;}
+  .dmg .est{grid-column:2; text-align:left}
+  .dmg .dmg-photo{grid-column:3; grid-row:1}
+  .diagram-wrap{max-width:none}
+}
+
+/* comparison map */
+.cmp-map{display:grid; grid-template-columns:1fr; gap:20px; align-items:start}
+@media(min-width:700px){.cmp-map{grid-template-columns:290px minmax(0,1fr)}}
+.cmp-map .diagram-wrap{max-width:290px}
+.cmp-map-side{display:flex; flex-direction:column; gap:18px}
+.cmp-map-side .cmp-legend{max-width:460px}
+.cmp-legend{display:flex; flex-direction:column; gap:7px; font-size:12.5px}
+.cmp-legend div{display:flex; gap:9px; align-items:center}
+.cmp-legend .sw{width:10px; height:10px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fffdf9, 0 0 0 3px rgba(0,0,0,.06)}
+.cmp-legend b{font-weight:600}
+.cmp-legend span{color:var(--ink-3)}
+
+/* stacked tables on phones (print keeps the table layout) */
+@media (max-width:560px){
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tfoot{display:block}
+  .tbl tr{display:block; padding:9px 0; border-bottom:1px solid var(--line)}
+  .tbl td{display:flex; justify-content:space-between; align-items:baseline; gap:12px; border:0; padding:2px 0; text-align:left}
+  .tbl td[data-l]::before{content:attr(data-l); color:var(--ink-3); font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; flex:none}
+  .tbl tfoot tr{display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--ink); border-bottom:0; padding-top:8px}
+  .tbl tfoot td{display:inline; padding:0}
+  .est-input{width:104px}
+  .tbl-scroll{overflow:visible}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+
+<header class="bar">
+  <a class="mark" href="#/" aria-label="Panellog home">
+    <svg class="mark-glyph" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x=".75" y=".75" width="30.5" height="30.5" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 24V8h6.6c3.1 0 5 1.7 5 4.4s-1.9 4.5-5 4.5H11.2V24H8zm3.2-9.6h3c1.3 0 2.1-.6 2.1-1.9s-.8-1.9-2.1-1.9h-3v3.8z" fill="currentColor"/>
+      <circle cx="24.5" cy="9.5" r="2.2" fill="var(--accent)"/>
+    </svg>
+    <span class="mark-txt">
+      <strong>Panellog</strong>
+      <span class="mark-sub">Car Damage Inspector<span class="bn">গাড়ির ক্ষতি পরিদর্শন</span></span>
+    </span>
+  </a>
+  <div class="bar-actions">
+    <button class="btn ghost only-wide" id="btn-import" type="button" data-act="import">Import file<span class="bn">ফাইল আনা</span></button>
+    <button class="btn ghost only-wide" id="btn-export" type="button" data-act="export-all">Export file<span class="bn">ফাইল রপ্তানি</span></button>
+    <button class="btn solid" id="btn-new" type="button" data-act="new">New inspection<span class="bn">নতুন পরিদর্শন</span></button>
+  </div>
+</header>
+
+<nav class="steps" id="steps" aria-label="Inspection steps">
+  <a class="step" href="#/" data-step="home"><span class="step-n">00</span><span class="step-t">Inspections<span class="bn">পরিদর্শন তালিকা</span></span></a>
+  <a class="step" href="#" data-step="capture"><span class="step-n">01</span><span class="step-t">Photos<span class="bn">ছবি</span></span></a>
+  <a class="step" href="#" data-step="damage"><span class="step-n">02</span><span class="step-t">Mark damage<span class="bn">ক্ষতি চিহ্নিত</span></span></a>
+  <a class="step" href="#" data-step="compare"><span class="step-n">03</span><span class="step-t">Compare<span class="bn">তুলনা</span></span></a>
+  <a class="step" href="#" data-step="report"><span class="step-n">04</span><span class="step-t">Report<span class="bn">রিপোর্ট</span></span></a>
+</nav>
+
+<main id="view" tabindex="-1"></main>
+
+<footer class="foot no-print">
+  <span>Panellog runs entirely in this browser. Photos and records are not uploaded anywhere.</span>
+  <span class="foot-store" id="store-note"></span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-import" accept="application/json,.json" hidden>
+<input type="file" id="file-photo" accept="image/*" hidden>
+<script>/* Panellog — Car Damage Inspector. Vanilla JS, no network, no dependencies. */
+(function () {
+'use strict';
+
+/* ------------------------------------------------------------------ utils */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const nowISO = () => new Date().toISOString();
+const todayLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const fmtDate = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso);
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+const money = (n, cur) => {
+  const v = Number(n || 0);
+  const sym = { MYR: 'RM', BDT: '\u09F3', SGD: 'S$', USD: '$', IDR: 'Rp', THB: '\u0E3F' }[cur || 'MYR'] || '';
+  return sym + ' ' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+function toast(msg, ms) {
+  const t = $('#toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms || 2600);
+}
+
+/* -------------------------------------------------------------- constants */
+const SHOTS = [
+  { key: 'front', en: 'Front', bn: 'সামনের অংশ', hint: 'Stand 3 m ahead. Whole bumper and both lamps in frame.' },
+  { key: 'rear', en: 'Rear', bn: 'পিছনের অংশ', hint: 'Stand 3 m behind. Bumper, lamps and boot edge in frame.' },
+  { key: 'left', en: 'Left side', bn: 'বাম পাশ', hint: 'Step back until both wheels and the roof line show.' },
+  { key: 'right', en: 'Right side', bn: 'ডান পাশ', hint: 'Same distance as the left side, at chest height.' },
+  { key: 'fl', en: 'Front-left corner', bn: 'সামনের বাম কোণ', hint: 'Bumper, fender and lamp meeting at one corner.' },
+  { key: 'fr', en: 'Front-right corner', bn: 'সামনের ডান কোণ', hint: 'Bumper, fender and lamp meeting at one corner.' },
+  { key: 'rl', en: 'Rear-left corner', bn: 'পিছনের বাম কোণ', hint: 'Rear bumper, quarter panel and lamp.' },
+  { key: 'rr', en: 'Rear-right corner', bn: 'পিছনের ডান কোণ', hint: 'Rear bumper, quarter panel and lamp.' },
+  { key: 'roof', en: 'Roof', bn: 'ছাদ', hint: 'From one door, across the roof at a slight angle.' },
+  { key: 'interior', en: 'Interior', bn: 'ভেতরের অংশ', hint: 'Seats, dashboard and door trims through an open door.' },
+  { key: 'odo', en: 'Odometer', bn: 'ওডোমিটার', hint: 'Ignition on, mileage and dashboard lit, sharp enough to read.' }
+];
+
+const PARTS = [
+  { id: 'bumper-front', en: 'Front bumper', bn: 'সামনের বাম্পার' },
+  { id: 'bumper-rear', en: 'Rear bumper', bn: 'পিছনের বাম্পার' },
+  { id: 'grille', en: 'Grille', bn: 'গ্রিল' },
+  { id: 'bonnet', en: 'Bonnet', bn: 'বনেট' },
+  { id: 'boot', en: 'Boot lid', bn: 'বুট ঢাকনা' },
+  { id: 'roof', en: 'Roof', bn: 'ছাদ' },
+  { id: 'screen-front', en: 'Windscreen', bn: 'সামনের গ্লাস' },
+  { id: 'screen-rear', en: 'Rear glass', bn: 'পিছনের গ্লাস' },
+  { id: 'door-fl', en: 'Front left door', bn: 'বাম সামনের দরজা' },
+  { id: 'door-rl', en: 'Rear left door', bn: 'বাম পিছনের দরজা' },
+  { id: 'door-fr', en: 'Front right door', bn: 'ডান সামনের দরজা' },
+  { id: 'door-rr', en: 'Rear right door', bn: 'ডান পিছনের দরজা' },
+  { id: 'fender-fl', en: 'Front left fender', bn: 'বাম সামনের ফেন্ডার' },
+  { id: 'fender-fr', en: 'Front right fender', bn: 'ডান সামনের ফেন্ডার' },
+  { id: 'quarter-rl', en: 'Rear left quarter panel', bn: 'বাম পিছনের কোয়ার্টার প্যানেল' },
+  { id: 'quarter-rr', en: 'Rear right quarter panel', bn: 'ডান পিছনের কোয়ার্টার প্যানেল' },
+  { id: 'lamp-head-l', en: 'Left headlamp', bn: 'বাম হেডল্যাম্প' },
+  { id: 'lamp-head-r', en: 'Right headlamp', bn: 'ডান হেডল্যাম্প' },
+  { id: 'lamp-tail-l', en: 'Left tail lamp', bn: 'বাম টেইল ল্যাম্প' },
+  { id: 'lamp-tail-r', en: 'Right tail lamp', bn: 'ডান টেইল ল্যাম্প' },
+  { id: 'mirror-l', en: 'Left mirror', bn: 'বাম সাইড মিরর' },
+  { id: 'mirror-r', en: 'Right mirror', bn: 'ডান সাইড মিরর' },
+  { id: 'wheel-fl', en: 'Front left wheel', bn: 'বাম সামনের চাকা' },
+  { id: 'wheel-fr', en: 'Front right wheel', bn: 'ডান সামনের চাকা' },
+  { id: 'wheel-rl', en: 'Rear left wheel', bn: 'বাম পিছনের চাকা' },
+  { id: 'wheel-rr', en: 'Rear right wheel', bn: 'ডান পিছনের চাকা' },
+  { id: 'interior', en: 'Interior', bn: 'ভেতরের অংশ' },
+  { id: 'underbody', en: 'Underbody', bn: 'নিচের অংশ' },
+  { id: 'other', en: 'Other panel', bn: 'অন্যান্য প্যানেল' }
+];
+const TYPES = [
+  { id: 'scratch', en: 'Scratch', bn: 'আঁচড়' },
+  { id: 'dent', en: 'Dent', bn: 'ডেন্ট' },
+  { id: 'crack', en: 'Crack', bn: 'ফাটল' },
+  { id: 'rust', en: 'Rust', bn: 'মরিচা' },
+  { id: 'missing', en: 'Missing', bn: 'অনুপস্থিত' },
+  { id: 'paint', en: 'Paint damage', bn: 'রঙের ক্ষতি' }
+];
+const SEVS = [
+  { v: 1, en: 'Minor', bn: 'সামান্য' },
+  { v: 2, en: 'Moderate', bn: 'মাঝারি' },
+  { v: 3, en: 'Severe', bn: 'তীব্র' }
+];
+const CURRENCIES = ['MYR', 'BDT', 'SGD', 'USD', 'IDR', 'THB'];
+const STATES_MY = ['Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Penang', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu', 'Kuala Lumpur', 'Labuan', 'Putrajaya'];
+const partName = (id) => { const p = PARTS.find((x) => x.id === id); return p ? p.en : id; };
+const partBn = (id) => { const p = PARTS.find((x) => x.id === id); return p ? p.bn : ''; };
+const typeName = (id) => { const t = TYPES.find((x) => x.id === id); return t ? t.en : id; };
+const typeBn = (id) => { const t = TYPES.find((x) => x.id === id); return t ? t.bn : ''; };
+const sevName = (v) => { const s = SEVS.find((x) => x.v === Number(v)); return s ? s.en : '—'; };
+const sevBn = (v) => { const s = SEVS.find((x) => x.v === Number(v)); return s ? s.bn : ''; };
+const shotName = (k) => { const s = SHOTS.find((x) => x.key === k); return s ? s.en : k; };
+
+/* ----------------------------------------------------------------- storage */
+const STORE = { mode: 'idb', db: null, memory: [] };
+
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    let req;
+    try { req = indexedDB.open('panellog', 1); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('inspections')) db.createObjectStore('inspections', { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('indexedDB unavailable'));
+    req.onblocked = () => reject(new Error('indexedDB blocked'));
+    setTimeout(() => reject(new Error('indexedDB timeout')), 3000);
+  });
+}
+function tx(db, mode) { return db.transaction('inspections', mode).objectStore('inspections'); }
+function reqP(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+
+const LS_KEY = 'panellog.records.v1';
+const store = {
+  async init() {
+    try { STORE.db = await idbOpen(); STORE.mode = 'idb'; }
+    catch (e) {
+      try {
+        localStorage.setItem(LS_KEY + '.probe', '1');
+        localStorage.removeItem(LS_KEY + '.probe');
+        STORE.mode = 'ls';
+      } catch (e2) { STORE.mode = 'mem'; }
+    }
+    return STORE.mode;
+  },
+  async all() {
+    if (STORE.mode === 'idb') {
+      try { return await reqP(tx(STORE.db, 'readonly').getAll()); }
+      catch (e) { STORE.mode = 'mem'; }
+    }
+    if (STORE.mode === 'ls') {
+      try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { STORE.mode = 'mem'; }
+    }
+    return STORE.memory.slice();
+  },
+  async get(id) {
+    if (STORE.mode === 'idb') { try { return await reqP(tx(STORE.db, 'readonly').get(id)); } catch (e) { STORE.mode = 'mem'; } }
+    const list = await this.all();
+    return list.find((r) => r.id === id) || null;
+  },
+  async put(rec) {
+    if (STORE.mode === 'idb') {
+      try { await reqP(tx(STORE.db, 'readwrite').put(rec)); return true; }
+      catch (e) { STORE.mode = 'ls'; return this.put(rec); }
+    }
+    if (STORE.mode === 'ls') {
+      const list = await this.all();
+      const i = list.findIndex((r) => r.id === rec.id);
+      if (i >= 0) list[i] = rec; else list.push(rec);
+      try { localStorage.setItem(LS_KEY, JSON.stringify(list)); return true; }
+      catch (e) { STORE.mode = 'mem'; STORE.memory = list; toast('Browser storage is full. Export a file to keep this inspection.', 5000); return false; }
+    }
+    const i = STORE.memory.findIndex((r) => r.id === rec.id);
+    if (i >= 0) STORE.memory[i] = rec; else STORE.memory.push(rec);
+    return false;
+  },
+  async del(id) {
+    if (STORE.mode === 'idb') { try { await reqP(tx(STORE.db, 'readwrite').delete(id)); return true; } catch (e) { STORE.mode = 'mem'; } }
+    if (STORE.mode === 'ls') { const list = (await this.all()).filter((r) => r.id !== id); try { localStorage.setItem(LS_KEY, JSON.stringify(list)); return true; } catch (e) { STORE.mode = 'mem'; } }
+    STORE.memory = STORE.memory.filter((r) => r.id !== id);
+    return true;
+  },
+  async replaceAll(list) {
+    if (STORE.mode === 'idb') {
+      try {
+        await new Promise((res, rej) => { const t = STORE.db.transaction('inspections', 'readwrite'); const s = t.objectStore('inspections'); s.clear(); list.forEach((r) => s.put(r)); t.oncomplete = res; t.onerror = () => rej(t.error); });
+        return true;
+      } catch (e) { STORE.mode = 'ls'; }
+    }
+    if (STORE.mode === 'ls') { try { localStorage.setItem(LS_KEY, JSON.stringify(list)); return true; } catch (e) { STORE.mode = 'mem'; } }
+    STORE.memory = list.slice();
+    return false;
+  }
+};
+function storageLabel() {
+  return STORE.mode === 'idb' ? 'Stored on this device · IndexedDB'
+    : STORE.mode === 'ls' ? 'Stored on this device · local storage'
+    : 'Storage blocked · export before closing';
+}
+
+/* -------------------------------------------------------------------- state */
+const S = { list: [], cur: null, tab: 'home', sel: null, draft: null, showNew: false };
+
+function blankInspection() {
+  return {
+    id: uid(), schema: 1, createdAt: nowISO(), updatedAt: nowISO(), previousId: null,
+    vehicle: { plate: '', make: '', model: '', variant: '', year: '', colour: '', vin: '', mileage: '' },
+    meta: { date: todayLocal(), inspector: '', org: '', location: '', state: '', customer: '', phone: '', ref: '', currency: 'MYR' },
+    shots: {}, damages: [], notes: ''
+  };
+}
+function titleOf(r) {
+  const v = r.vehicle || {};
+  const bits = [v.make, v.model, v.variant].filter(Boolean).join(' ');
+  return bits || 'Unnamed vehicle';
+}
+function totalOf(r) {
+  return (r.damages || []).reduce((s, d) => s + Number(d.estimate || 0), 0);
+}
+
+/* ------------------------------------------------------------------- photos */
+function compressImage(file, maxDim, quality) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+        g.drawImage(img, 0, 0, w, h);
+        resolve({ data: c.toDataURL('image/jpeg', quality), w, h });
+      } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not an image this browser can read.')); };
+    img.src = url;
+  });
+}
+
+/* ------------------------------------------------------------------ drawing */
+function carSvg(opts) {
+  const o = opts || {};
+  const marks = o.markers || [];
+  const sel = o.sel || null;
+  const inter = o.interactive !== false;
+  const A = (id, extra) => 'data-part="' + id + '"' + (extra || '') + (inter ? '' : ' pointer-events="none"');
+  const S1 = (id) => (sel === id ? ' data-sel="1"' : '');
+  const body = 'fill="url(#pl-body)" stroke="#a89c85" stroke-width="1.1"';
+  const glass = 'fill="url(#pl-glass)" stroke="#a89c85" stroke-width="1.1"';
+  let g = '';
+  g += '<defs>'
+    + '<linearGradient id="pl-body" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#f4efe6"/><stop offset=".5" stop-color="#eae3d6"/><stop offset="1" stop-color="#dcd3c4"/></linearGradient>'
+    + '<linearGradient id="pl-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe7e8"/><stop offset="1" stop-color="#bfced1"/></linearGradient>'
+    + '<linearGradient id="pl-tyre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#20282e"/><stop offset=".5" stop-color="#39454d"/><stop offset="1" stop-color="#20282e"/></linearGradient>'
+    + '<filter id="pl-soft" x="-25%" y="-8%" width="150%" height="116%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#131a1f" flood-opacity="0.13"/></filter>'
+    + '</defs>';
+  // tyres
+  const tyre = 'fill="url(#pl-tyre)" stroke="#1b2227" stroke-width=".8"';
+  g += '<rect x="28" y="110" width="22" height="76" rx="9" class="dg-hit" ' + tyre + ' ' + A('wheel-fl') + '/>';
+  g += '<rect x="270" y="110" width="22" height="76" rx="9" class="dg-hit" ' + tyre + ' ' + A('wheel-fr') + '/>';
+  g += '<rect x="28" y="430" width="22" height="76" rx="9" class="dg-hit" ' + tyre + ' ' + A('wheel-rl') + '/>';
+  g += '<rect x="270" y="430" width="22" height="76" rx="9" class="dg-hit" ' + tyre + ' ' + A('wheel-rr') + '/>';
+  // mirrors
+  g += '<path d="M36 212 h16 q4 0 4 4 v10 q0 4-4 4 h-16 q-3 0-3-3 v-12 q0-3 3-3 z" class="dg-hit" ' + body + ' ' + A('mirror-l') + S1('mirror-l') + '/>';
+  g += '<path d="M284 212 h-16 q-4 0-4 4 v10 q0 4 4 4 h16 q3 0 3-3 v-12 q0-3-3-3 z" class="dg-hit" ' + body + ' ' + A('mirror-r') + S1('mirror-r') + '/>';
+  // front bumper
+  g += '<path d="M64 26 H256 Q268 26 268 40 V68 H52 V40 Q52 26 64 26 Z" class="dg-hit dg-part" ' + body + ' ' + A('bumper-front') + S1('bumper-front') + '/>';
+  // grille
+  g += '<path d="M124 34 H196 Q200 34 200 38 V54 Q200 58 196 58 H124 Q120 58 120 54 V38 Q120 34 124 34 Z" class="dg-hit dg-part" fill="#cdc3b1" stroke="#a89c85" stroke-width="1.1" ' + A('grille') + S1('grille') + '/>';
+  g += '<path d="M126 42 H194 M126 50 H194" stroke="#a89c85" stroke-width=".8" fill="none" pointer-events="none"/>';
+  // headlamps
+  g += '<path d="M68 36 H112 Q118 36 118 42 V50 Q118 56 112 56 H68 Q62 56 62 50 V42 Q62 36 68 36 Z" class="dg-hit dg-part" fill="#e8e4d6" stroke="#a89c85" stroke-width="1.1" ' + A('lamp-head-l') + S1('lamp-head-l') + '/>';
+  g += '<path d="M252 36 H208 Q202 36 202 42 V50 Q202 56 208 56 H252 Q258 56 258 50 V42 Q258 36 252 36 Z" class="dg-hit dg-part" fill="#e8e4d6" stroke="#a89c85" stroke-width="1.1" ' + A('lamp-head-r') + S1('lamp-head-r') + '/>';
+  // bonnet
+  g += '<path d="M58 68 H262 Q254 120 250 168 H70 Q66 120 58 68 Z" class="dg-hit dg-part" ' + body + ' ' + A('bonnet') + S1('bonnet') + '/>';
+  // front fenders
+  g += '<path d="M52 68 H58 Q62 120 66 170 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('fender-fl') + S1('fender-fl') + '/>';
+  g += '<path d="M268 68 H262 Q258 120 254 170 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('fender-fr') + S1('fender-fr') + '/>';
+  // windscreen
+  g += '<path d="M70 172 H250 Q246 198 244 224 H76 Q74 198 70 172 Z" class="dg-hit dg-glass" ' + glass + ' ' + A('screen-front') + S1('screen-front') + '/>';
+  // doors
+  g += '<path d="M52 172 H70 V276 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-fl') + S1('door-fl') + '/>';
+  g += '<path d="M268 172 H250 V276 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-fr') + S1('door-fr') + '/>';
+  g += '<path d="M52 276 H70 V374 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-rl') + S1('door-rl') + '/>';
+  g += '<path d="M268 276 H250 V374 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-rr') + S1('door-rr') + '/>';
+  // roof
+  g += '<rect x="72" y="222" width="176" height="152" rx="12" class="dg-hit dg-part" ' + body + ' ' + A('roof') + S1('roof') + '/>';
+  g += '<rect x="98" y="250" width="124" height="72" rx="6" fill="none" stroke="#bcb19c" stroke-width=".9" pointer-events="none"/>';
+  // rear glass
+  g += '<path d="M76 378 H244 Q246 404 250 430 H70 Q74 404 76 378 Z" class="dg-hit dg-glass" ' + glass + ' ' + A('screen-rear') + S1('screen-rear') + '/>';
+  // quarters
+  g += '<path d="M52 374 H70 V536 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('quarter-rl') + S1('quarter-rl') + '/>';
+  g += '<path d="M268 374 H250 V536 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('quarter-rr') + S1('quarter-rr') + '/>';
+  // boot
+  g += '<path d="M70 432 H250 Q256 484 258 536 H62 Q64 484 70 432 Z" class="dg-hit dg-part" ' + body + ' ' + A('boot') + S1('boot') + '/>';
+  // tail lamps
+  g += '<path d="M68 540 H112 Q118 540 118 546 V556 Q118 562 112 562 H68 Q62 562 62 556 V546 Q62 540 68 540 Z" class="dg-hit dg-part" fill="#e3d3cb" stroke="#a89c85" stroke-width="1.1" ' + A('lamp-tail-l') + S1('lamp-tail-l') + '/>';
+  g += '<path d="M252 540 H208 Q202 540 202 546 V556 Q202 562 208 562 H252 Q258 562 258 556 V546 Q258 540 252 540 Z" class="dg-hit dg-part" fill="#e3d3cb" stroke="#a89c85" stroke-width="1.1" ' + A('lamp-tail-r') + S1('lamp-tail-r') + '/>';
+  // rear bumper
+  g += '<path d="M62 536 H258 Q268 536 268 548 V580 Q268 594 254 594 H66 Q52 594 52 580 V548 Q52 536 62 536 Z" class="dg-hit dg-part" ' + body + ' ' + A('bumper-rear') + S1('bumper-rear') + '/>';
+  // centre line + labels
+  g += '<path d="M160 78 V528" stroke="#b6ab95" stroke-width=".9" stroke-dasharray="3 7" fill="none" pointer-events="none"/>';
+  g += '<text x="160" y="16" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" letter-spacing="2" fill="#9aa2a8" pointer-events="none">FRONT</text>';
+  g += '<text x="160" y="612" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" letter-spacing="2" fill="#9aa2a8" pointer-events="none">REAR</text>';
+
+  let marks_out = '';
+  marks.forEach((m, i) => {
+    const x = clamp(Number(m.x != null ? m.x : 0.5), 0, 1) * 320;
+    const y = clamp(Number(m.y != null ? m.y : 0.5), 0, 1) * 620;
+    const fill = m.fill || (m.sel ? '#131a1f' : '#a8501f');
+    marks_out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="11.5" fill="' + fill + '" stroke="#fffdf9" stroke-width="2.2"/>';
+    marks_out += '<text x="' + x.toFixed(1) + '" y="' + (y + 3.8).toFixed(1) + '" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#fff" pointer-events="none">' + (m.n != null ? m.n : i + 1) + '</text>';
+  });
+  return '<svg viewBox="0 0 320 624" role="img" aria-label="Top view of a car. Tap a panel to record damage.">'
+    + '<g filter="url(#pl-soft)">' + g + '</g>' + marks_out + '</svg>';
+}
+
+/* ------------------------------------------------------------------ saving */
+let saveTimer = null, savedAt = null;
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveNow(); }, 250); }
+async function saveNow() {
+  if (!S.cur) return;
+  S.cur.updatedAt = nowISO();
+  await store.put(S.cur);
+  const i = S.list.findIndex((r) => r.id === S.cur.id);
+  if (i >= 0) S.list[i] = S.cur; else S.list.push(S.cur);
+  savedAt = new Date();
+  updateFoot();
+}
+function updateFoot() {
+  const n = $('#store-note'); if (!n) return;
+  const t = savedAt ? ' · saved ' + savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+  n.textContent = storageLabel() + t;
+}
+
+/* ------------------------------------------------------------------- render */
+function render() {
+  $$('#steps .step').forEach((a) => {
+    const t = a.dataset.step;
+    a.setAttribute('aria-current', t === S.tab ? 'page' : 'false');
+    if (t === 'home') { a.setAttribute('href', '#/'); a.removeAttribute('aria-disabled'); return; }
+    if (!S.cur) { a.setAttribute('aria-disabled', 'true'); a.setAttribute('href', '#'); }
+    else { a.removeAttribute('aria-disabled'); a.setAttribute('href', '#/i/' + S.cur.id + '/' + t); }
+  });
+  const v = $('#view');
+  if (!v) return;
+  let html;
+  if (S.tab === 'home') html = homeView();
+  else if (!S.cur) html = '<div class="card"><div class="empty"><strong>No inspection open</strong>Start a new inspection from the button at the top.</div></div>';
+  else if (S.tab === 'capture') html = captureView();
+  else if (S.tab === 'damage') html = damageView();
+  else if (S.tab === 'compare') html = compareView();
+  else html = reportView();
+  v.innerHTML = html;
+  updateFoot();
+  if (S.tab === 'report') refreshTotals();
+  if (render._last !== S.tab) { render._last = S.tab; window.scrollTo(0, 0); }
+}
+
+/* ------------------------------------------------------------------ routing */
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, '');
+  if (!h) return { tab: 'home' };
+  const p = h.split('/');
+  if (p[0] === 'i' && p[1]) return { tab: p[2] || 'capture', id: p[1] };
+  return { tab: 'home' };
+}
+async function route() {
+  const r = parseHash();
+  if (r.id) {
+    if (!S.cur || S.cur.id !== r.id) S.cur = await store.get(r.id);
+    if (!S.cur) { location.hash = '#/'; return; }
+    S.tab = ['capture', 'damage', 'compare', 'report'].indexOf(r.tab) >= 0 ? r.tab : 'capture';
+  } else { S.cur = null; S.tab = 'home'; }
+  if (S.tab !== 'damage') { S.draft = null; }
+  render();
+}
+
+/* ------------------------------------------------------------------- fields */
+function fld(o) {
+  const id = 'f-' + o.bind.replace(/[^a-z0-9]+/gi, '-');
+  const attrs = ' id="' + id + '" data-bind="' + o.bind + '"';
+  let input = '';
+  if (o.type === 'select') {
+    input = '<select' + attrs + '>' + o.options.map((op) => '<option value="' + esc(op.v) + '"' + (String(op.v) === String(o.value) ? ' selected' : '') + '>' + esc(op.t) + '</option>').join('') + '</select>';
+  } else if (o.type === 'textarea') {
+    input = '<textarea' + attrs + ' placeholder="' + esc(o.ph || '') + '">' + esc(o.value) + '</textarea>';
+  } else {
+    const cls = o.type === 'number' ? 'num' : (o.cls || '');
+    input = '<input type="' + (o.type || 'text') + '"' + attrs + ' class="' + cls + '" value="' + esc(o.value) + '" placeholder="' + esc(o.ph || '') + '"' + (o.inputmode ? ' inputmode="' + o.inputmode + '"' : '') + (o.autocomplete ? ' autocomplete="' + o.autocomplete + '"' : '') + '>';
+  }
+  return '<div class="field"' + (o.wide ? ' style="grid-column:1/-1"' : '') + '><label for="' + id + '">' + esc(o.label) + (o.bn ? '<span class="bn">' + o.bn + '</span>' : '') + '</label>' + input + (o.note ? '<span class="field-note">' + esc(o.note) + '</span>' : '') + '</div>';
+}
+function bindVal(path) {
+  const parts = path.split('.');
+  let o = S.cur;
+  for (let i = 0; i < parts.length - 1; i++) o = o && o[parts[i]];
+  return o ? o[parts[parts.length - 1]] : '';
+}
+function setVal(path, val) {
+  const parts = path.split('.');
+  let o = S.cur;
+  for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+  o[parts[parts.length - 1]] = val;
+}
+
+/* --------------------------------------------------------------------- home */
+function homeView() {
+  const list = S.list.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  const rows = list.length ? '<div class="list">' + list.map((r) => {
+    const n = (r.damages || []).length, sh = Object.keys(r.shots || {}).length;
+    const search = (r.vehicle.plate + ' ' + titleOf(r) + ' ' + (r.meta.customer || '')).toLowerCase();
+    return '<a class="row-item" href="#/i/' + r.id + '/capture" data-search="' + esc(search) + '">'
+      + '<span class="plate ' + (r.vehicle.plate ? '' : 'empty') + '">' + esc(r.vehicle.plate || 'NO PLATE') + '</span>'
+      + '<span class="row-main"><strong>' + esc(titleOf(r)) + '</strong><span>' + esc(fmtDate(r.meta.date || r.createdAt)) + ' · ' + n + ' finding' + (n === 1 ? '' : 's') + ' · ' + sh + '/' + SHOTS.length + ' photos</span></span>'
+      + '<span class="row-meta"><span class="money">' + esc(money(totalOf(r), r.meta.currency)) + '</span>' + (r.previousId ? '<span class="badge accent">Follow-up</span>' : '') + '<span class="badge">Open</span></span>'
+      + '</a>';
+  }).join('') + '</div>' : '<div class="empty"><strong>No inspections yet</strong>Start one: it takes about five minutes for a full walk-around.</div>';
+
+  return ''
+    + '<section class="hero">'
+    + '  <div class="hero-copy">'
+    + '    <span class="kicker">Vehicle damage record · Malaysia</span>'
+    + '    <h1>Inspect the car. <em>Mark the damage.</em> Print the record.</h1>'
+    + '    <p class="bn-line">গাড়ির ক্ষতি নিজে পরিদর্শন করে ছবি, জায়গা ও আনুমানিক খরচসহ রিপোর্ট তৈরি করুন।</p>'
+    + '    <p>A guided photo walk-around, a top-view panel map to tap the damage onto, a side-by-side check against the last visit, and one printable report. Everything is typed in by you: no camera AI, no detection service.</p>'
+    + '    <ul class="hero-pts">'
+    + '      <li><span class="n">01</span><span>Eleven fixed photos, with a tick as each one is taken.</span></li>'
+    + '      <li><span class="n">02</span><span>Tap the panel on the car, pick the damage, attach the photo.</span></li>'
+    + '      <li><span class="n">03</span><span>A second visit shows what is new or worse, with evidence.</span></li>'
+    + '      <li><span class="n">04</span><span>Report with estimates and signature lines, ready for A4.</span></li>'
+    + '    </ul>'
+    + '    <div class="hero-meta"><span>No account</span><span>No server</span><span>No AI detection</span></div>'
+    + '  </div>'
+    + '  <div class="hero-art">' + carSvg({ interactive: false }) + '<span class="art-cap">Top view · panel map</span></div>'
+    + '</section>'
+    + '<section class="card" style="margin-top:28px">'
+    + '  <div class="card-h"><h2>Inspections on this device</h2>'
+    + '    <div style="display:flex;gap:8px;align-items:center">'
+    + '      <input type="text" id="q" placeholder="Search plate or model" style="min-height:34px;width:180px" aria-label="Search inspections">'
+    + '      <button class="btn ghost sm" type="button" data-act="import">Import</button>'
+    + '      <button class="btn ghost sm" type="button" data-act="export-all">Export all</button>'
+    + '    </div></div>'
+    + '  <div class="card-b tight" id="home-list">' + rows + '</div>'
+    + '</section>'
+    + '<section class="card"><div class="card-b" style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">'
+    + '  <div style="flex:1;min-width:240px"><strong style="font-family:var(--serif);font-size:16px">Kept in this browser, not on a server</strong>'
+    + '  <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">Photos and records live in this browser\'s own storage. Nothing is uploaded and there is no account. Export a file to move a record to another phone or to keep a backup.</p></div>'
+    + '  <button class="btn solid" type="button" data-act="new">New inspection<span class="bn">নতুন পরিদর্শন</span></button>'
+    + '</div></section>';
+}
+
+/* ------------------------------------------------------------------ capture */
+function followupBanner(r) {
+  if (!r.previousId) return '';
+  const prev = S.list.find((x) => x.id === r.previousId);
+  const when = prev ? fmtDate(prev.meta.date || prev.createdAt) : 'the earlier visit';
+  return '<div class="card" style="border-left:3px solid var(--accent);margin-bottom:18px"><div class="card-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">'
+    + '<p style="font-size:13.5px;color:var(--ink-2);flex:1;min-width:240px"><strong>Follow-up of ' + esc(when) + '.</strong> The earlier findings are copied into step 02 for review. Check each one, delete what is repaired, and raise the severity of anything that got worse. Step 03 compares the two records.</p>'
+    + '<a class="btn sm" href="#/i/' + r.id + '/damage">Review findings</a></div></div>';
+}
+function captureView() {
+  const r = S.cur;
+  const taken = SHOTS.filter((s) => r.shots && r.shots[s.key]).length;
+  const pct = Math.round((taken / SHOTS.length) * 100);
+  const cells = SHOTS.map((s, i) => {
+    const shot = r.shots && r.shots[s.key];
+    return '<button class="shot ' + (shot ? 'done' : '') + '" type="button" data-act="shot" data-key="' + s.key + '" title="' + esc(s.hint) + '">'
+      + '<span class="frame">' + (shot ? '<img src="' + shot.data + '" alt="' + esc(s.en) + ' photo">'
+        : '<span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.2-1.8h7.2L16.8 6h1.7A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg>Tap to add</span>') + '</span>'
+      + (shot ? '<span class="tick" aria-hidden="true">✓</span>' : '')
+      + '<span class="cap"><span class="idx">' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + esc(s.en) + '<span class="bn">' + s.bn + '</span></span></span>'
+      + '</button>';
+  }).join('');
+
+  return ''
+    + '<div class="view-head"><div><span class="kicker">Step 01 · Photos</span><h1>Walk around, take eleven shots</h1>'
+    + '<p class="lede">' + esc(r.vehicle.plate || 'This vehicle') + ' · ' + esc(fmtDate(r.meta.date)) + '. The same angles every time make two visits comparable.</p></div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-act="delete-inspection">Delete</button>'
+    + '<a class="btn solid" href="#/i/' + r.id + '/damage">Mark damage<span class="bn">ক্ষতি চিহ্নিত</span></a></div></div>'
+    + followupBanner(r)
+    + '<section class="card"><div class="card-h"><h2>Vehicle and inspection details</h2><span class="hint">Only the plate and date are needed to start</span></div>'
+    + '<div class="card-b"><div class="grid g3">'
+    + fld({ label: 'Registration plate', bn: 'নম্বর প্লেট', bind: 'vehicle.plate', value: r.vehicle.plate, ph: 'WXY 1234', cls: 'plate', autocomplete: 'off' })
+    + fld({ label: 'Make', bn: 'ব্র্যান্ড', bind: 'vehicle.make', value: r.vehicle.make, ph: 'Perodua' })
+    + fld({ label: 'Model', bn: 'মডেল', bind: 'vehicle.model', value: r.vehicle.model, ph: 'Myvi' })
+    + fld({ label: 'Variant', bn: 'ভ্যারিয়েন্ট', bind: 'vehicle.variant', value: r.vehicle.variant, ph: '1.5 AV' })
+    + fld({ label: 'Year', bn: 'সাল', bind: 'vehicle.year', value: r.vehicle.year, type: 'number', ph: '2019', inputmode: 'numeric' })
+    + fld({ label: 'Colour', bn: 'রঙ', bind: 'vehicle.colour', value: r.vehicle.colour, ph: 'Metallic grey' })
+    + fld({ label: 'Chassis / VIN', bn: 'চেসিস নম্বর', bind: 'vehicle.vin', value: r.vehicle.vin, ph: 'Optional' })
+    + fld({ label: 'Odometer (km)', bn: 'ওডোমিটার', bind: 'vehicle.mileage', value: r.vehicle.mileage, type: 'number', ph: '84500', inputmode: 'numeric' })
+    + fld({ label: 'Inspection date', bn: 'তারিখ', bind: 'meta.date', value: r.meta.date, type: 'date' })
+    + fld({ label: 'Inspector', bn: 'পরিদর্শক', bind: 'meta.inspector', value: r.meta.inspector, ph: 'Your name' })
+    + fld({ label: 'Workshop or company', bn: 'ওয়ার্কশপ', bind: 'meta.org', value: r.meta.org, ph: 'Optional' })
+    + fld({ label: 'Location', bn: 'স্থান', bind: 'meta.location', value: r.meta.location, ph: 'Petaling Jaya' })
+    + fld({ label: 'State', bn: 'রাজ্য', bind: 'meta.state', value: r.meta.state, type: 'select', options: [{ v: '', t: '—' }].concat(STATES_MY.map((s) => ({ v: s, t: s }))) })
+    + fld({ label: 'Customer', bn: 'গ্রাহক', bind: 'meta.customer', value: r.meta.customer, ph: 'Optional' })
+    + fld({ label: 'Phone', bn: 'ফোন', bind: 'meta.phone', value: r.meta.phone, ph: 'Optional', inputmode: 'tel' })
+    + fld({ label: 'Job / claim ref', bn: 'রেফারেন্স', bind: 'meta.ref', value: r.meta.ref, ph: 'Optional' })
+    + fld({ label: 'Currency', bn: 'মুদ্রা', bind: 'meta.currency', value: r.meta.currency, type: 'select', options: CURRENCIES.map((c) => ({ v: c, t: c })) })
+    + '</div>'
+    + '<div class="field" style="margin-top:14px"><label for="notes">Notes<span class="bn">নোট</span></label><textarea id="notes" placeholder="Anything the photos do not show: previous repairs, rust under the seal, a noise on the road test">' + esc(r.notes || '') + '</textarea></div>'
+    + '</div></section>'
+    + '<section class="card"><div class="card-h"><h2>Photo walk-around</h2>'
+    + '<div class="progress" style="min-width:220px;flex:1;max-width:340px"><span class="count">' + taken + ' of ' + SHOTS.length + '</span><span class="bar-track"><span class="bar-fill" style="width:' + pct + '%"></span></span></div></div>'
+    + '<div class="card-b" style="padding-bottom:0"><p style="font-size:13.5px;color:var(--ink-2)">Tap a frame to take or choose a photo. Photos are resized in this browser and never leave the device. Tap a filled frame to retake or remove it.</p></div>'
+    + '<div class="shots">' + cells + '</div></section>';
+}
+
+/* ------------------------------------------------------------------- damage */
+function draftDefaults(part) {
+  return { id: null, part: part || 'bumper-front', type: 'scratch', severity: 1, lenCm: '', widCm: '', note: '', estimate: '', x: 0.5, y: 0.5, photo: null };
+}
+function damageView() {
+  const r = S.cur;
+  const d = S.draft;
+  const list = r.damages || [];
+  const markers = list.map((x, i) => ({ x: x.x, y: x.y, sel: d && d.id === x.id }));
+
+  const partOpts = PARTS.map((p) => '<option value="' + p.id + '"' + (d && d.part === p.id ? ' selected' : '') + '>' + esc(p.en) + ' · ' + p.bn + '</option>').join('');
+  const shotOpts = '<option value="">No photo</option>' + SHOTS.filter((s) => r.shots && r.shots[s.key]).map((s) => {
+    const selPhoto = d && d.photo && d.photo.source === 'Shot: ' + s.en;
+    return '<option value="' + s.key + '"' + (selPhoto ? ' selected' : '') + '>Shot ' + (SHOTS.indexOf(s) + 1) + ' · ' + esc(s.en) + '</option>';
+  }).join('');
+
+  const form = d ? ''
+    + '<div class="form-panel"><h3>' + (d.id ? 'Edit finding' : 'New finding') + '<span class="bn">' + (d.id ? 'সম্পাদনা' : 'নতুন ক্ষতি') + '</span></h3>'
+    + '<div class="grid" style="gap:12px">'
+    + '<div class="field"><label for="dp">Panel<span class="bn">প্যানেল</span></label><select id="dp" data-draft="part">' + partOpts + '</select></div>'
+    + '<div class="field"><span class="lbl">Damage type<span class="bn">ক্ষতির ধরন</span></span><div class="chips">'
+    + TYPES.map((t) => '<button type="button" class="chip" aria-pressed="' + (d.type === t.id) + '" data-act="draft-type" data-v="' + t.id + '">' + esc(t.en) + '<span class="bn">' + t.bn + '</span></button>').join('') + '</div></div>'
+    + '<div class="field"><span class="lbl">Severity<span class="bn">তীব্রতা</span></span><div class="chips">'
+    + SEVS.map((s) => '<button type="button" class="chip sev' + s.v + '" aria-pressed="' + (Number(d.severity) === s.v) + '" data-act="draft-sev" data-v="' + s.v + '">' + esc(s.en) + '<span class="bn">' + s.bn + '</span></button>').join('') + '</div></div>'
+    + '<div class="grid g2" style="gap:12px">'
+    + '<div class="field"><label for="dl">Length (cm)<span class="bn">দৈর্ঘ্য</span></label><input id="dl" type="number" inputmode="decimal" data-draft="lenCm" value="' + esc(d.lenCm) + '" placeholder="e.g. 12"></div>'
+    + '<div class="field"><label for="dw">Width (cm)<span class="bn">প্রস্থ</span></label><input id="dw" type="number" inputmode="decimal" data-draft="widCm" value="' + esc(d.widCm) + '" placeholder="e.g. 3"></div>'
+    + '</div>'
+    + '<div class="field"><label for="dph">Photo of this spot<span class="bn">ছবি</span></label><select id="dph" data-act="draft-photo-select">' + shotOpts + '</select>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin-top:2px">'
+    + '<button class="btn ghost sm" type="button" data-act="draft-photo-new">Take or choose a photo</button>'
+    + (d.photo ? '<img src="' + d.photo.data + '" alt="Damage photo" style="width:64px;height:48px;object-fit:cover;border:1px solid var(--line);border-radius:2px">' : '')
+    + '</div></div>'
+    + '<div class="field"><label for="dn">Note<span class="bn">নোট</span></label><input id="dn" type="text" data-draft="note" value="' + esc(d.note) + '" placeholder="What you saw, in your words"></div>'
+    + '<div class="field"><label for="de">Repair estimate<span class="bn">আনুমানিক খরচ</span></label><input id="de" type="number" inputmode="decimal" data-draft="estimate" value="' + esc(d.estimate) + '" placeholder="0.00"><span class="field-note">' + esc(r.meta.currency) + ' · your own figure, editable later</span></div>'
+    + '</div>'
+    + '<div class="form-actions"><button class="btn solid" type="button" data-act="draft-save">' + (d.id ? 'Save changes' : 'Add finding') + '</button>'
+    + '<button class="btn ghost" type="button" data-act="draft-cancel">Cancel</button>'
+    + (d.id ? '<button class="btn ghost" type="button" data-act="dmg-delete" data-id="' + d.id + '" style="margin-left:auto;color:var(--warn);border-color:#e8c3b9">Delete finding</button>' : '')
+    + '</div></div>'
+    : '<div class="form-panel" style="display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:200px">'
+    + '<h3 style="margin:0">Tap the car to add a finding<span class="bn">গাড়িতে চাপ দিন</span></h3>'
+    + '<p style="font-size:13.5px;color:var(--ink-2)">Choose the panel on the diagram, or start from the list below. Every finding keeps its place on the car, its photo and its own estimate.</p>'
+    + '<button class="btn" type="button" data-act="draft-new">Add without the diagram</button></div>';
+
+  const rows = list.length ? list.map((x, i) => {
+    const ph = x.photo && x.photo.data;
+    return '<button class="dmg ' + (d && d.id === x.id ? 'sel' : '') + '" type="button" data-act="dmg-open" data-id="' + x.id + '">'
+      + '<span class="no">' + (i + 1) + '</span>'
+      + '<span class="txt"><strong>' + esc(partName(x.part)) + ' · ' + esc(typeName(x.type)) + '</strong>'
+      + '<span>' + esc(sevName(x.severity)) + (x.lenCm || x.widCm ? ' · ' + esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' cm' : '') + (x.note ? ' · ' + esc(x.note) : '') + (x.copied ? ' · <span class="badge accent" style="font-size:10px">From last visit</span>' : '') + '</span></span>'
+      + '<span class="est">' + esc(money(x.estimate, r.meta.currency)) + '</span>'
+      + (ph ? '<img class="dmg-photo" src="' + x.photo.data + '" alt="">' : '<span class="dmg-photo none">No photo</span>')
+      + '</button>';
+  }).join('') : '<div class="empty" style="padding:22px"><strong>No findings yet</strong>Tap a panel on the car to add the first one.</div>';
+
+  return ''
+    + '<div class="view-head"><div><span class="kicker">Step 02 · Mark damage</span><h1>Tap the panel, record the damage</h1>'
+    + '<p class="lede">' + list.length + ' finding' + (list.length === 1 ? '' : 's') + ' · ' + esc(money(totalOf(r), r.meta.currency)) + ' estimated. The diagram is a record of where you looked, not a detection result.</p></div>'
+    + '<a class="btn ghost" href="#/i/' + r.id + '/capture">Back to photos</a></div>'
+    + '<div class="mark-grid">'
+    + '<div class="mark-col-diagram"><div class="diagram-wrap" id="dg">' + carSvg({ markers: markers, sel: d ? d.part : null, interactive: true }) + '<div class="dg-markers">' + list.map((x, i) => '<button type="button" class="marker ' + (d && d.id === x.id ? 'sel' : '') + '" style="left:' + (clamp(Number(x.x), 0, 1) * 100).toFixed(2) + '%;top:' + (clamp(Number(x.y), 0, 1) * 100).toFixed(2) + '%" data-act="dmg-open" data-id="' + x.id + '" aria-label="Finding ' + (i + 1) + ': ' + esc(partName(x.part)) + '">' + (i + 1) + '</button>').join('') + '</div></div>'
+    + '<div class="dg-hint"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg><span>Tap any panel to place a finding there. Drag the marker later by tapping the panel again.</span></div></div>'
+    + '<div class="mark-col-side">' + form
+    + '<section class="card" style="margin-top:0"><div class="card-h"><h2>Findings</h2><span class="hint">Numbered as on the car</span></div>'
+    + '<div class="card-b tight"><div class="dmg-list">' + rows + '</div></div></section></div></div>';
+}
+
+/* ------------------------------------------------------------------ compare */
+function diffInspections(prev, cur) {
+  const rows = [], used = new Set();
+  const curD = (cur && cur.damages) || [], prevD = (prev && prev.damages) || [];
+  curD.forEach((c) => {
+    let best = null, bestDist = Infinity;
+    prevD.forEach((p) => {
+      if (used.has(p.id) || p.part !== c.part || p.type !== c.type) return;
+      const dist = Math.hypot((Number(p.x) || 0) - (Number(c.x) || 0), (Number(p.y) || 0) - (Number(c.y) || 0));
+      if (dist < bestDist) { bestDist = dist; best = p; }
+    });
+    if (best) {
+      used.add(best.id);
+      const status = Number(c.severity) > Number(best.severity) ? 'worse' : (Number(c.severity) < Number(best.severity) ? 'improved' : 'same');
+      rows.push({ status: status, cur: c, prev: best });
+    } else {
+      rows.push({ status: 'new', cur: c, prev: null });
+    }
+  });
+  prevD.forEach((p) => { if (!used.has(p.id)) rows.push({ status: 'gone', cur: null, prev: p }); });
+  return rows;
+}
+const STATUS_LABEL = {
+  new: { en: 'New', bn: 'নতুন', cls: 'warn' },
+  worse: { en: 'Worse', bn: 'বেড়েছে', cls: 'accent' },
+  improved: { en: 'Improved', bn: 'কমেছে', cls: 'ok' },
+  same: { en: 'Unchanged', bn: 'অপরিবর্তিত', cls: '' },
+  gone: { en: 'No longer recorded', bn: 'আর রেকর্ড হয়নি', cls: 'ok' }
+};
+function cmpCell(d, side, cur) {
+  if (!d) return '<div class="cmp-cell empty">' + (side === 'before' ? 'Not present at the earlier inspection' : 'Not recorded this time') + '</div>';
+  const ph = d.photo && d.photo.data;
+  return '<div class="cmp-cell">' + (ph ? '<img src="' + d.photo.data + '" alt="">' : '')
+    + '<span class="c-txt"><span class="cmp-side">' + side + '</span>'
+    + '<strong>' + esc(partName(d.part)) + ' · ' + esc(typeName(d.type)) + '</strong>'
+    + '<span>' + esc(sevName(d.severity)) + (d.lenCm || d.widCm ? ' · ' + esc([d.lenCm, d.widCm].filter(Boolean).join(' × ')) + ' cm' : '') + '</span>'
+    + '<em>' + esc(money(d.estimate, cur.meta.currency)) + '</em></span></div>';
+}
+function odoLine(prev, cur) {
+  const a = Number(prev.vehicle && prev.vehicle.mileage), b = Number(cur.vehicle && cur.vehicle.mileage);
+  if (!a || !b) return '';
+  const d = b - a;
+  if (!isFinite(d) || d === 0) return 'Odometer unchanged at ' + b.toLocaleString('en-US') + ' km.';
+  return 'Odometer ' + a.toLocaleString('en-US') + ' to ' + b.toLocaleString('en-US') + ' km (' + (d > 0 ? '+' : '') + d.toLocaleString('en-US') + ' km).';
+}
+function compareView() {
+  const r = S.cur;
+  const others = S.list.filter((x) => x.id !== r.id);
+  const samePlate = others.filter((x) => (x.vehicle.plate || '').toUpperCase() === (r.vehicle.plate || '').toUpperCase() && r.vehicle.plate);
+  const prev = r.previousId ? S.list.find((x) => x.id === r.previousId) : null;
+
+  if (!prev) {
+    const cands = (samePlate.length ? samePlate : others).sort((a, b) => String(b.meta.date || '').localeCompare(String(a.meta.date || '')));
+    const pick = cands.length ? '<div class="list">' + cands.map((c) => '<button class="row-item" type="button" data-act="cmp-pick" data-id="' + c.id + '" style="background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;cursor:pointer">'
+      + '<span class="plate ' + (c.vehicle.plate ? '' : 'empty') + '">' + esc(c.vehicle.plate || 'NO PLATE') + '</span>'
+      + '<span class="row-main"><strong>' + esc(titleOf(c)) + '</strong><span>' + esc(fmtDate(c.meta.date || c.createdAt)) + ' · ' + (c.damages || []).length + ' findings</span></span>'
+      + '<span class="row-meta"><span class="badge">Compare with this</span></span></button>').join('') + '</div>'
+      : '<div class="empty"><strong>Nothing to compare yet</strong>Record a second inspection of this car, then come back.</div>';
+    return ''
+      + '<div class="view-head"><div><span class="kicker">Step 03 · Compare</span><h1>Put this visit beside the last one</h1>'
+      + '<p class="lede">Pick the earlier inspection of the same car. The app matches findings panel by panel and shows what is new, what got worse, and what was not recorded this time.</p></div></div>'
+      + '<section class="card"><div class="card-h"><h2>Earlier inspections</h2><span class="hint">' + (samePlate.length ? 'Same plate first' : 'No other record with this plate') + '</span></div>'
+      + '<div class="card-b tight">' + pick + '</div></section>'
+      + '<section class="card"><div class="card-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between">'
+      + '<p style="font-size:13.5px;color:var(--ink-2);max-width:56ch">A follow-up inspection copies the vehicle details and links back to this one, so the comparison stays attached to both records.</p>'
+      + '<button class="btn solid" type="button" data-act="followup" data-id="' + r.id + '">New follow-up inspection<span class="bn">নতুন ফলো-আপ</span></button></div></section>';
+  }
+
+  const rows = diffInspections(prev, r);
+  const counts = { new: 0, worse: 0, same: 0, improved: 0, gone: 0 };
+  rows.forEach((x) => { counts[x.status]++; });
+  const order = ['new', 'worse', 'improved', 'same', 'gone'];
+  const sorted = rows.slice().sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+  const rowHtml = sorted.map((x) => {
+    const st = STATUS_LABEL[x.status];
+    return '<div class="cmp-row"><div class="cmp-label"><span class="badge ' + st.cls + '">' + st.en + '<span class="bn" style="margin-left:6px">' + st.bn + '</span></span>'
+      + '<span style="font-size:12.5px;color:var(--ink-3)">' + esc(partName((x.cur || x.prev).part)) + ' · ' + esc(typeName((x.cur || x.prev).type)) + '</span></div>'
+      + '<div class="cmp-pair">' + cmpCell(x.prev, 'before', r) + cmpCell(x.cur, 'now', r) + '</div></div>';
+  }).join('');
+
+  return ''
+    + '<div class="view-head"><div><span class="kicker">Step 03 · Compare</span><h1>' + esc(fmtDate(prev.meta.date || prev.createdAt)) + ' → ' + esc(fmtDate(r.meta.date || r.createdAt)) + '</h1>'
+    + '<p class="lede">' + esc(r.vehicle.plate || 'This vehicle') + ' compared with the inspection of ' + esc(fmtDate(prev.meta.date || prev.createdAt)) + '. Findings match when they sit on the same panel with the same damage type.'
+    + (odoLine(prev, r) ? ' ' + esc(odoLine(prev, r)) : '') + '</p></div>'
+    + '<div style="display:flex;gap:8px"><button class="btn ghost" type="button" data-act="cmp-clear">Change record</button><a class="btn solid" href="#/i/' + r.id + '/report">Report<span class="bn">রিপোর্ট</span></a></div></div>'
+    + (function () {
+      const colours = { 'new': '#a5271b', worse: '#a8501f', same: '#6d777e', improved: '#2c6b52', gone: '#9aa2a8' };
+      const marks = sorted.map((x) => { const d = x.cur || x.prev; return { x: d.x, y: d.y, fill: colours[x.status] }; });
+      const stat = (cls, k, v) => '<div class="cmp-stat ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+      return '<section class="card" style="margin-bottom:18px"><div class="card-h"><h2>Where the changes are</h2><span class="hint">Marked on the current panels</span></div>'
+        + '<div class="card-b cmp-map"><div class="diagram-wrap">' + carSvg({ markers: marks, interactive: false }) + '</div>'
+        + '<div class="cmp-map-side">'
+        + '<div class="cmp-summary">'
+        + stat('new', 'New', counts['new']) + stat('worse', 'Worse', counts.worse)
+        + stat('same', 'Unchanged', counts.same) + stat('gone', 'Not recorded now', counts.gone)
+        + '</div>'
+        + '<div class="cmp-legend">' + sorted.map((x) => { const d = x.cur || x.prev; return '<div><span class="sw" style="background:' + colours[x.status] + '"></span><b>' + esc(partName(d.part)) + '</b><span>' + STATUS_LABEL[x.status].en + ' · ' + esc(typeName(d.type)) + '</span></div>'; }).join('') + '</div>'
+        + '</div></div></section>';
+    })()
+    + '<section class="card" style="margin-top:18px"><div class="card-h"><h2>Finding by finding</h2><span class="hint">' + rows.length + ' rows</span></div>'
+    + '<div class="card-b tight">' + (rows.length ? rowHtml : '<div class="empty"><strong>Nothing to compare</strong>Neither inspection has findings yet.</div>') + '</div></section>';
+}
+
+/* ------------------------------------------------------------------- report */
+function reportRef(r) {
+  const d = String(r.meta.date || todayLocal()).replace(/-/g, '');
+  return 'PL-' + d + '-' + String(r.id).slice(-4).toUpperCase();
+}
+function reportView() {
+  const r = S.cur, v = r.vehicle, m = r.meta;
+  const list = r.damages || [];
+  const total = totalOf(r);
+  const prev = r.previousId ? S.list.find((x) => x.id === r.previousId) : null;
+  const rows = diffInspections(prev, r).filter((x) => x.status === 'new' || x.status === 'worse');
+
+  const def = (k, val, kbn) => '<div class="def"><dt>' + esc(k) + (kbn ? ' <span class="bn">' + kbn + '</span>' : '') + '</dt><dd>' + (val ? esc(val) : '—') + '</dd></div>';
+  const shotCells = SHOTS.map((s, i) => {
+    const shot = r.shots && r.shots[s.key];
+    return '<figure class="shot-cell" style="margin:0">' + (shot ? '<img src="' + shot.data + '" alt="' + esc(s.en) + '">' : '<div class="miss">Not captured</div>')
+      + '<figcaption>' + String(i + 1).padStart(2, '0') + ' ' + esc(s.en) + '</figcaption></figure>';
+  }).join('');
+  const tableRows = list.length ? list.map((x, i) => '<tr>'
+    + '<td class="n" data-l="No.">' + (i + 1) + '</td>'
+    + '<td data-l="Panel">' + esc(partName(x.part)) + '</td>'
+    + '<td data-l="Damage">' + esc(typeName(x.type)) + '</td>'
+    + '<td data-l="Severity">' + esc(sevName(x.severity)) + '</td>'
+    + '<td class="n" data-l="Size">' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' cm' : '—') + '</td>'
+    + '<td class="n" data-l="Estimate"><input class="est-input" type="number" inputmode="decimal" data-est="' + x.id + '" value="' + esc(x.estimate === '' || x.estimate == null ? '' : x.estimate) + '" placeholder="0.00" aria-label="Estimate for finding ' + (i + 1) + '"></td>'
+    + '</tr>').join('') : '<tr><td colspan="6" style="color:var(--ink-3);font-style:italic">No damage recorded in this inspection.</td></tr>';
+
+  const evidence = list.length ? '<div class="evidence">' + list.map((x, i) => '<div class="ev">'
+    + '<div class="ph">' + (x.photo && x.photo.data ? '<img src="' + x.photo.data + '" alt="Photo of finding ' + (i + 1) + '">' : '<span class="none">No photo attached</span>') + '</div>'
+    + '<div class="bd"><strong>' + (i + 1) + '. ' + esc(partName(x.part)) + ' — ' + esc(typeName(x.type)) + ', ' + esc(sevName(x.severity).toLowerCase()) + '</strong>'
+    + '<span>' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' cm' : 'Size not measured') + (x.photo && x.photo.source ? ' · ' + esc(x.photo.source) : '') + '</span>'
+    + (x.note ? '<span>' + esc(x.note) + '</span>' : '')
+    + '<span class="loc">Panel ' + esc(partName(x.part)) + ' · marked at ' + Math.round((Number(x.x) || 0) * 100) + '% / ' + Math.round((Number(x.y) || 0) * 100) + '%</span>'
+    + '</div></div>').join('') + '</div>' : '<p style="font-size:13px;color:var(--ink-3)">No findings recorded.</p>';
+
+  const cmpBlock = prev ? '<div class="rp-sec"><h3>Change since last inspection<span class="bn">আগের পরিদর্শনের তুলনা</span></h3>'
+    + '<p style="font-size:13px;margin-bottom:8px">Compared with the inspection of <strong>' + esc(fmtDate(prev.meta.date || prev.createdAt)) + '</strong>: '
+    + rows.filter((x) => x.status === 'new').length + ' new, ' + rows.filter((x) => x.status === 'worse').length + ' worse.</p>'
+    + (rows.length ? '<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Change</th><th>Panel</th><th>Damage</th><th class="n">Then</th><th class="n">Now</th></tr></thead><tbody>'
+      + rows.map((x) => '<tr><td data-l="Change">' + STATUS_LABEL[x.status].en + '</td><td data-l="Panel">' + esc(partName((x.cur || x.prev).part)) + '</td><td data-l="Damage">' + esc(typeName((x.cur || x.prev).type)) + '</td>'
+        + '<td class="n" data-l="Then">' + (x.prev ? esc(sevName(x.prev.severity)) : '—') + '</td><td class="n" data-l="Now">' + (x.cur ? esc(sevName(x.cur.severity)) : '—') + '</td></tr>').join('')
+      + '</tbody></table></div>' : '<p style="font-size:13px;color:var(--ink-3)">No new or worse damage since the earlier inspection.</p>')
+    + '</div>' : '';
+
+  return ''
+    + '<div class="report-actions no-print">'
+    + '<button class="btn solid" type="button" data-act="print">Print or save as PDF<span class="bn">প্রিন্ট / পিডিএফ</span></button>'
+    + '<button class="btn ghost" type="button" data-act="export">Export this inspection<span class="bn">ফাইল রপ্তানি</span></button>'
+    + '<button class="btn ghost" type="button" data-act="followup" data-id="' + r.id + '">New follow-up inspection</button>'
+    + '<span style="font-size:12.5px;color:var(--ink-3)">Print opens your browser\'s print sheet. Choose "Save as PDF" there for a file.</span>'
+    + '</div>'
+    + '<div class="report" id="report">'
+    + '<div class="rp-head"><div class="rp-brand"><strong>Panellog</strong><span>Vehicle damage record</span></div>'
+    + '<div class="rp-title"><h2>Car Damage Inspection Report</h2><span class="bn">গাড়ির ক্ষতি পরিদর্শন রিপোর্ট</span><span class="ref">' + esc(reportRef(r)) + '</span></div></div>'
+
+    + '<div class="rp-sec"><h3>Vehicle<span class="bn">যানবাহন</span></h3><div class="defs">'
+    + def('Registration plate', v.plate) + def('Make and model', [v.make, v.model].filter(Boolean).join(' '))
+    + def('Variant', v.variant) + def('Year', v.year)
+    + def('Colour', v.colour) + def('Chassis / VIN', v.vin)
+    + def('Odometer', v.mileage ? Number(v.mileage).toLocaleString('en-US') + ' km' : '') + def('Customer', m.customer)
+    + '</div></div>'
+
+    + '<div class="rp-sec"><h3>Inspection<span class="bn">পরিদর্শন</span></h3><div class="defs">'
+    + def('Date', fmtDate(m.date)) + def('Inspector', m.inspector)
+    + def('Workshop or company', m.org) + def('Location', [m.location, m.state].filter(Boolean).join(', '))
+    + def('Job / claim ref', m.ref) + def('Findings', String(list.length))
+    + def('Photos taken', Object.keys(r.shots || {}).length + ' of ' + SHOTS.length) + def('Currency', m.currency)
+    + '</div></div>'
+
+    + '<div class="rp-sec allow-break"><h3>Photo record<span class="bn">ছবির রেকর্ড</span></h3><div class="shot-grid">' + shotCells + '</div></div>'
+
+    + '<div class="rp-sec"><h3>Where the damage is<span class="bn">ক্ষতির অবস্থান</span></h3>'
+    + '<div class="rp-diagram"><div>' + carSvg({ markers: list.map((x) => ({ x: x.x, y: x.y })), interactive: false }) + '</div>'
+    + '<div class="rp-legend">' + (list.length ? list.map((x, i) => '<div><i class="k">' + (i + 1) + '</i><span>' + esc(partName(x.part)) + ' · ' + esc(typeName(x.type)) + ' · ' + esc(sevName(x.severity)) + '</span></div>').join('') : '<div style="color:var(--ink-3);font-style:italic">No damage marked.</div>') + '</div></div></div>'
+
+    + '<div class="rp-sec"><h3>Findings and repair estimate<span class="bn">ক্ষতি ও আনুমানিক খরচ</span></h3>'
+    + '<div class="tbl-scroll"><table class="tbl"><thead><tr><th class="n">No.</th><th>Panel</th><th>Damage</th><th>Severity</th><th class="n">Size</th><th class="n">Estimate (' + esc(m.currency) + ')</th></tr></thead>'
+    + '<tbody>' + tableRows + '</tbody>'
+    + '<tfoot><tr><td colspan="5">Total estimate (' + esc(m.currency) + ')</td><td class="n money" id="rp-total">' + esc(money(total, m.currency)) + '</td></tr></tfoot></table></div>'
+    + '<p style="font-size:11.5px;color:var(--ink-3);margin-top:6px">Estimates are entered by the inspector. They are an opinion of likely repair cost, not a quotation, and no workshop has priced this work.</p></div>'
+
+    + '<div class="rp-sec allow-break"><h3>Photo evidence per finding<span class="bn">প্রতিটি ক্ষতির ছবি</span></h3>' + evidence + '</div>'
+    + cmpBlock
+
+    + (r.notes ? '<div class="rp-sec"><h3>Notes<span class="bn">নোট</span></h3><p style="font-size:13px">' + esc(r.notes) + '</p></div>' : '')
+
+    + '<div class="rp-sec"><div class="decl"><strong>How this was recorded.</strong> Every finding in this report was entered by a person during a visual inspection: the panel was chosen by hand and the photo taken on site. No automated or AI damage detection was used, and no image was analysed by software.<br><span class="bn" style="display:block;margin-top:6px">এই রিপোর্টের প্রতিটি ক্ষতি একজন মানুষ সরাসরি দেখে হাতে রেকর্ড করেছেন। কোনো স্বয়ংক্রিয় বা এআই ক্ষতি শনাক্তকরণ ব্যবহার করা হয়নি।</span></div></div>'
+
+    + '<div class="sign"><div><div class="line"></div><div class="lbl"><span>Inspector signature</span><span>' + esc(m.inspector || '') + '</span></div></div>'
+    + '<div><div class="line"></div><div class="lbl"><span>Customer signature</span><span>' + esc(m.customer || '') + '</span></div></div></div>'
+    + '<div class="sign" style="margin-top:18px"><div><div class="line"></div><div class="lbl"><span>Date</span><span>' + esc(fmtDate(m.date)) + '</span></div></div><div><div class="line"></div><div class="lbl"><span>Date</span><span></span></div></div></div>'
+
+    + '<div class="rp-foot"><span>Panellog · Vehicle damage record · ' + esc(reportRef(r)) + '</span><span>Findings recorded by hand · not AI detected</span></div>'
+    + '</div>';
+}
+function refreshTotals() {
+  if (!S.cur) return;
+  const el = $('#rp-total');
+  if (el) el.textContent = money(totalOf(S.cur), S.cur.meta.currency);
+}
+
+/* -------------------------------------------------------------------- sheet */
+function openSheet(html) {
+  let m = $('#modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'modal'; m.className = 'modal';
+    document.body.appendChild(m);
+    m.addEventListener('click', (e) => { if (e.target === m) closeSheet(); });
+  }
+  m.innerHTML = '<div class="sheet">' + html + '</div>';
+  m.hidden = false;
+  const f = m.querySelector('button'); if (f) f.focus();
+}
+function closeSheet() { const m = $('#modal'); if (m) { m.hidden = true; m.innerHTML = ''; } }
+function ask(title, body, okLabel, danger) {
+  return new Promise((resolve) => {
+    openSheet('<h3>' + esc(title) + '</h3><p>' + esc(body) + '</p><div class="acts">'
+      + '<button class="btn ghost" type="button" data-act="sheet-no">Cancel</button>'
+      + '<button class="btn ' + (danger ? 'accent' : 'solid') + '" type="button" data-act="sheet-yes">' + esc(okLabel) + '</button></div>');
+    const m = $('#modal');
+    const done = (v) => { closeSheet(); resolve(v); };
+    m.querySelector('[data-act="sheet-yes"]').addEventListener('click', () => done(true), { once: true });
+    m.querySelector('[data-act="sheet-no"]').addEventListener('click', () => done(false), { once: true });
+  });
+}
+
+/* ------------------------------------------------------------------- photos */
+let photoCb = null;
+function pickPhoto(cb, camera) {
+  photoCb = cb;
+  const inp = $('#file-photo');
+  if (camera) inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
+  inp.value = '';
+  inp.click();
+}
+async function onPhotoChosen(file) {
+  if (!file || !photoCb) return;
+  const cb = photoCb; photoCb = null;
+  try {
+    const out = await compressImage(file, 1600, 0.72);
+    await cb(out);
+  } catch (e) { toast(e.message || 'That photo could not be read.'); }
+}
+
+/* ------------------------------------------------------------------- export */
+function download(name, obj) {
+  try {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('Saved ' + name);
+  } catch (e) { toast('This browser blocked the download. Try opening the file in Chrome or Safari.'); }
+}
+function fileSlug(r) {
+  const p = (r.vehicle.plate || 'vehicle').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  return 'panellog-' + p + '-' + String(r.meta.date || todayLocal());
+}
+function exportOne(r) { download(fileSlug(r) + '.json', { app: 'panellog', version: 1, exportedAt: nowISO(), inspections: [r] }); }
+function exportAll() {
+  if (!S.list.length) { toast('There is nothing to export yet.'); return; }
+  download('panellog-backup-' + todayLocal() + '.json', { app: 'panellog', version: 1, exportedAt: nowISO(), inspections: S.list });
+}
+function validInspection(o) {
+  return o && typeof o === 'object' && typeof o.id === 'string' && o.vehicle && typeof o.vehicle === 'object' && Array.isArray(o.damages);
+}
+async function importText(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { toast('That file is not a Panellog JSON file.'); return; }
+  let list = [];
+  if (Array.isArray(data)) list = data;
+  else if (data && Array.isArray(data.inspections)) list = data.inspections;
+  else if (data && typeof data === 'object') list = [data];
+  list = list.filter(validInspection);
+  if (!list.length) { toast('No inspections found in that file.'); return; }
+  let added = 0, replaced = 0;
+  for (const rec of list) {
+    if (!rec.shots) rec.shots = {};
+    if (!rec.meta) rec.meta = blankInspection().meta;
+    if (!rec.vehicle) rec.vehicle = blankInspection().vehicle;
+    const exists = S.list.find((x) => x.id === rec.id);
+    if (exists) replaced++; else added++;
+    await store.put(rec);
+    const i = S.list.findIndex((x) => x.id === rec.id);
+    if (i >= 0) S.list[i] = rec; else S.list.push(rec);
+  }
+  toast('Imported ' + list.length + ' record' + (list.length === 1 ? '' : 's') + (replaced ? ' (' + replaced + ' replaced)' : '') + '.');
+  await route();
+}
+
+/* ------------------------------------------------------------------- events */
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+
+async function onClick(e) {
+  const t = e.target.closest('[data-act]');
+  if (t) {
+    const act = t.dataset.act;
+    const key = t.dataset.key, id = t.dataset.id;
+
+    if (act === 'new') {
+      const rec = blankInspection();
+      await store.put(rec);
+      S.list.push(rec);
+      go('#/i/' + rec.id + '/capture');
+      setTimeout(() => { const p = $('#f-vehicle-plate'); if (p) p.focus(); }, 120);
+      return;
+    }
+    if (act === 'followup') {
+      const base = S.list.find((x) => x.id === id);
+      if (!base) return;
+      const rec = blankInspection();
+      rec.vehicle = Object.assign({}, base.vehicle);
+      rec.meta = Object.assign({}, base.meta, { date: todayLocal(), ref: base.meta.ref });
+      rec.previousId = base.id;
+      rec.damages = (base.damages || []).map((d) => Object.assign({}, d, { id: uid(), copied: true }));
+      await store.put(rec);
+      S.list.push(rec);
+      go('#/i/' + rec.id + '/capture');
+      toast('Follow-up started. The earlier findings are copied for review.');
+      return;
+    }
+    if (act === 'shot') {
+      const shot = S.cur.shots[key];
+      if (shot) {
+        openSheet('<h3>' + esc(shotName(key)) + '</h3><p>' + esc(fmtDate(shot.ts)) + '</p>'
+          + '<img src="' + shot.data + '" alt="" style="width:100%;border:1px solid var(--line);border-radius:2px">'
+          + '<div class="acts"><button class="btn ghost" type="button" data-act="shot-remove" data-key="' + key + '">Remove</button>'
+          + '<button class="btn ghost" type="button" data-act="shot-gallery" data-key="' + key + '">Choose another</button>'
+          + '<button class="btn solid" type="button" data-act="shot-camera" data-key="' + key + '">Retake</button></div>');
+      } else {
+        const s = SHOTS.find((x) => x.key === key);
+        openSheet('<h3>' + esc(s.en) + ' <span class="bn">' + s.bn + '</span></h3><p>' + esc(s.hint) + '</p>'
+          + '<div class="acts"><button class="btn ghost" type="button" data-act="shot-gallery" data-key="' + key + '">Choose from gallery</button>'
+          + '<button class="btn solid" type="button" data-act="shot-camera" data-key="' + key + '">Take photo</button></div>');
+      }
+      return;
+    }
+    if (act === 'shot-camera' || act === 'shot-gallery') {
+      const k = key;
+      closeSheet();
+      pickPhoto(async (out) => {
+        S.cur.shots[k] = { data: out.data, w: out.w, h: out.h, ts: nowISO() };
+        await saveNow(); render();
+        toast('Photo saved · ' + shotName(k));
+      }, act === 'shot-camera');
+      return;
+    }
+    if (act === 'shot-remove') {
+      delete S.cur.shots[key];
+      await saveNow(); closeSheet(); render();
+      return;
+    }
+    if (act === 'draft-new') { S.draft = draftDefaults(); render(); return; }
+    if (act === 'draft-type') { if (!S.draft) S.draft = draftDefaults(); S.draft.type = t.dataset.v; render(); return; }
+    if (act === 'draft-sev') { if (!S.draft) S.draft = draftDefaults(); S.draft.severity = Number(t.dataset.v); render(); return; }
+    if (act === 'draft-cancel') { S.draft = null; render(); return; }
+    if (act === 'draft-photo-new') {
+      pickPhoto(async (out) => { if (S.draft) { S.draft.photo = { data: out.data, source: 'Photo taken on site' }; render(); } }, true);
+      return;
+    }
+    if (act === 'draft-save') {
+      const d = S.draft; if (!d) return;
+      const item = {
+        id: d.id || uid(), part: d.part, type: d.type, severity: Number(d.severity) || 1,
+        lenCm: d.lenCm, widCm: d.widCm, note: d.note,
+        estimate: d.estimate === '' || d.estimate == null ? 0 : Number(d.estimate),
+        x: d.x, y: d.y, photo: d.photo || null, copied: false
+      };
+      const i = (S.cur.damages || []).findIndex((x) => x.id === item.id);
+      if (i >= 0) S.cur.damages[i] = item; else S.cur.damages.push(item);
+      S.draft = null;
+      await saveNow(); render();
+      toast(i >= 0 ? 'Finding updated.' : 'Finding added.');
+      return;
+    }
+    if (act === 'dmg-open') {
+      const dmg = (S.cur.damages || []).find((x) => x.id === id);
+      if (!dmg) return;
+      S.draft = { id: dmg.id, part: dmg.part, type: dmg.type, severity: dmg.severity, lenCm: dmg.lenCm, widCm: dmg.widCm, note: dmg.note, estimate: dmg.estimate, x: dmg.x, y: dmg.y, photo: dmg.photo || null };
+      render();
+      const panel = $('.form-panel'); if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    if (act === 'dmg-delete') {
+      const ok = await ask('Delete this finding?', 'It will be removed from this inspection and from the report.', 'Delete', true);
+      if (!ok) return;
+      S.cur.damages = (S.cur.damages || []).filter((x) => x.id !== id);
+      S.draft = null; await saveNow(); render();
+      return;
+    }
+    if (act === 'cmp-pick') {
+      S.cur.previousId = id; await saveNow(); render();
+      return;
+    }
+    if (act === 'cmp-clear') { S.cur.previousId = null; await saveNow(); render(); return; }
+    if (act === 'print') { window.print(); return; }
+    if (act === 'export') { if (S.cur) exportOne(S.cur); return; }
+    if (act === 'export-all') { exportAll(); return; }
+    if (act === 'import') { $('#file-import').click(); return; }
+    if (act === 'delete-inspection') {
+      const ok = await ask('Delete this inspection?', 'The record, its photos and its findings will be removed from this device. Export a file first if you need a copy.', 'Delete inspection', true);
+      if (!ok) return;
+      await store.del(S.cur.id);
+      S.list = S.list.filter((x) => x.id !== S.cur.id);
+      S.cur = null; S.draft = null;
+      go('#/');
+      toast('Inspection deleted.');
+      return;
+    }
+    if (act === 'sheet-close' || act === 'sheet-no') { closeSheet(); return; }
+    return;
+  }
+
+  // diagram panel tap
+  const partEl = e.target.closest('#dg [data-part]');
+  if (partEl) {
+    const svg = partEl.ownerSVGElement || $('#dg svg');
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const x = clamp((e.clientX - rect.left) / rect.width, 0.02, 0.98);
+    const y = clamp((e.clientY - rect.top) / rect.height, 0.02, 0.98);
+    const part = partEl.getAttribute('data-part');
+    if (!S.draft) S.draft = draftDefaults(part);
+    S.draft.part = part; S.draft.x = x; S.draft.y = y;
+    render();
+  }
+}
+
+function onInput(e) {
+  const el = e.target;
+  if (el.id === 'q') {
+    const q = el.value.trim().toLowerCase();
+    $$('#home-list .row-item').forEach((row) => {
+      row.style.display = !q || (row.dataset.search || '').indexOf(q) >= 0 ? '' : 'none';
+    });
+    return;
+  }
+  if (el.dataset.bind) {
+    let v = el.value;
+    if (el.dataset.bind === 'vehicle.plate') { v = v.toUpperCase(); if (el.value !== v) el.value = v; }
+    setVal(el.dataset.bind, v);
+    saveSoon();
+    return;
+  }
+  if (el.dataset.draft && S.draft) { S.draft[el.dataset.draft] = el.value; return; }
+  if (el.dataset.est) {
+    const dmg = (S.cur.damages || []).find((x) => x.id === el.dataset.est);
+    if (dmg) { dmg.estimate = el.value === '' ? 0 : Number(el.value); saveSoon(); refreshTotals(); }
+    return;
+  }
+  if (el.id === 'notes') { S.cur.notes = el.value; saveSoon(); }
+}
+
+function onChange(e) {
+  const el = e.target;
+  if (el.id === 'file-import') {
+    const f = el.files && el.files[0];
+    if (f) { const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); }
+    el.value = '';
+    return;
+  }
+  if (el.id === 'file-photo') {
+    const f = el.files && el.files[0];
+    if (f) onPhotoChosen(f);
+    el.value = '';
+    return;
+  }
+  if (el.dataset && el.dataset.act === 'draft-photo-select') {
+    const k = el.value;
+    if (!S.draft) return;
+    if (!k) S.draft.photo = null;
+    else {
+      const shot = S.cur.shots[k];
+      if (shot) S.draft.photo = { data: shot.data, source: 'Shot: ' + shotName(k) };
+    }
+    render();
+    return;
+  }
+  if (el.dataset && el.dataset.draft === 'part' && S.draft) { S.draft.part = el.value; render(); return; }
+  if (el.dataset && el.dataset.bind) {
+    setVal(el.dataset.bind, el.value);
+    saveSoon();
+    if (el.dataset.bind === 'meta.currency') render();
+    return;
+  }
+}
+
+/* --------------------------------------------------------------------- init */
+async function init() {
+  try {
+    await store.init();
+    S.list = await store.all();
+    document.addEventListener('click', onClick);
+    document.addEventListener('input', onInput);
+    document.addEventListener('change', onChange);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+    window.addEventListener('hashchange', route);
+    if (!location.hash) location.hash = '#/';
+    await route();
+    updateFoot();
+  } catch (err) {
+    const v = document.getElementById('view');
+    if (v) v.innerHTML = '<div class="card"><div class="card-b"><h2 style="font-size:18px;margin-bottom:8px">Panellog could not start</h2><p style="font-size:13.5px;color:var(--ink-2)">' + esc(err && err.message ? err.message : String(err)) + '</p></div></div>';
+  }
+}
+init();
+})();
+</script>
+</body>
+</html>
