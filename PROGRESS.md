@@ -6,7 +6,7 @@ Live: https://panellog.onrender.com/
 Repo: https://github.com/akiburrahman524-cyber/panellog (public, index.html + README.md)
 Owner: Akibur Rahman. Language: English with Bangla labels. Malaysia first (MYR default, Malaysian states, Malaysian plate hint).
 
-Last updated: 15 Dec 2026, 04:45 (+08).
+Last updated: 15 Dec 2026, 05:00 (+08).
 
 ---
 
@@ -27,6 +27,8 @@ Last updated: 15 Dec 2026, 04:45 (+08).
 | `/downloads/build/live.mjs`, `live2.mjs` | Live-site checks against the Render URL | — |
 | `/downloads/build/test4.mjs` | CSV export: file written, quoting, total row | — |
 | `/downloads/build/test5.mjs` | Photo quality check, retake warning, add-more slot, extra photo in the report | — |
+| `/downloads/build/test6.mjs` | Panel map activation by pointer, touch, keyboard Enter, keyboard Space and real mouse click, plus marker click edits | — |
+| `/downloads/build/diag.mjs` | Event-sequence probe for the panel map (run against local or live) | — |
 | `/downloads/build/AUDIT.md` | Audit of the draft against the new car-inspection spec, with the model blocker | — |
 | `/downloads/build/audit/`, `dark/`, `shots/` | Screenshots and PDFs produced by those runs | — |
 
@@ -41,6 +43,7 @@ Built and tested:
 2. Guided capture: 11 fixed shots, progress count, tick per frame, retake, remove, tap-to-add sheet with camera or gallery, plus unlimited "add more" slots that appear in the report as Extra 1, Extra 2.
 2a. Per-image quality check on every photo: sharpness (Laplacian variance on a 320px copy) and brightness (mean luma plus dark-pixel share). A weak photo gets a chip on the frame ("Too dark", "Blurry", "Dark · blurry"), a count in the capture header, and a retake hint in the photo sheet. Measured, not guessed, and it only warns: the photo is still kept.
 3. Damage marking: top-view panel map, tap a panel to place a marker, part, damage type (scratch, dent, crack, rust, missing, paint), severity, length and width in cm, photo of that spot, note, estimate.
+3a. The panel map answers to every input path through one handler: click, pointerdown/up, touchstart/end, and keyboard Enter or Space on a focused panel. Every panel is a named, focusable button (role=button, aria-label, tabindex=0, one tab stop per part) with a visible focus ring, so the diagram works without a mouse or by screen reader. A 320ms guard stops a pointerup and its own click opening the editor twice. Tapping a marker edits that finding instead of creating a new one. Verified in test6.mjs and by diag.mjs on both the local file and the live host.
 4. Findings list: numbered, editable, deletable with confirmation.
 5. Follow-up inspection: copies vehicle details and earlier findings for review, links to the previous record.
 6. Comparison: matches on panel + damage type + nearest marker, shows new, worse, improved, unchanged, not recorded now, side by side with both photos, colour-coded map, odometer change.
