@@ -504,6 +504,13 @@ html[data-theme="dark"] .marker{box-shadow:0 0 0 2px #171e24, 0 1px 6px rgba(0,0
   html[data-theme="dark"] .report,html[data-theme="dark"] .ev,html[data-theme="dark"] .shot-cell figcaption{background:#fff !important; color:#131a1f}
   .icon-btn{display:none}
 }
+
+/* photo quality chips and the add-more tile */
+.q-chip{position:absolute; top:8px; left:8px; font-size:10px; letter-spacing:.04em; text-transform:uppercase; background:var(--warn-soft); color:var(--warn); border:1px solid #e8c3b9; padding:2px 6px; border-radius:2px; line-height:1.4}
+.shot-add .frame{background:repeating-linear-gradient(135deg,#fbf8f2 0 9px,#f4f0e8 9px 18px)}
+.shot-add .cam{color:var(--ink-3)}
+html[data-theme="dark"] .q-chip{background:var(--warn-soft); border-color:#5a352c}
+html[data-theme="dark"] .shot-add .frame{background:repeating-linear-gradient(135deg,#1a2127 0 9px,#151c22 9px 18px)}
 </style>
 </head>
 <body>
@@ -648,6 +655,21 @@ const typeBn = (id) => { const t = TYPES.find((x) => x.id === id); return t ? t.
 const sevName = (v) => { const s = SEVS.find((x) => x.v === Number(v)); return s ? s.en : '—'; };
 const sevBn = (v) => { const s = SEVS.find((x) => x.v === Number(v)); return s ? s.bn : ''; };
 const shotName = (k) => { const s = SHOTS.find((x) => x.key === k); return s ? s.en : k; };
+function shotLabel(r, k) {
+  const s = SHOTS.find((x) => x.key === k);
+  if (s) return s.en;
+  const ex = ((r && r.extras) || []).find((e) => e.key === k);
+  return ex ? ex.label : 'Extra photo';
+}
+function shotLabelBn(r, k) {
+  const s = SHOTS.find((x) => x.key === k);
+  if (s) return s.bn;
+  return 'অতিরিক্ত ছবি';
+}
+function shotDefs(r) {
+  return SHOTS.map((s) => ({ key: s.key, en: s.en, bn: s.bn, hint: s.hint }))
+    .concat(((r && r.extras) || []).map((e) => ({ key: e.key, en: e.label, bn: 'অতিরিক্ত ছবি', hint: 'Any extra view you want on the record.' })));
+}
 
 /* ----------------------------------------------------------------- storage */
 const STORE = { mode: 'idb', db: null, memory: [] };
@@ -758,6 +780,47 @@ function totalOf(r) {
 }
 
 /* ------------------------------------------------------------------- photos */
+function photoQuality(ctx, w, h) {
+  // Sharpness from the variance of a 4-neighbour Laplacian, brightness from mean luma.
+  // Both are measured on a small copy so the check is cheap on phones.
+  const sw = Math.min(320, w), sh = Math.max(1, Math.round(sw * h / w));
+  const tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+  const tg = tmp.getContext('2d');
+  tg.drawImage(ctx.canvas, 0, 0, sw, sh);
+  let data;
+  try { data = tg.getImageData(0, 0, sw, sh).data; } catch (e) { return { ok: true, unknown: true }; }
+  const luma = new Float32Array(sw * sh);
+  let sum = 0, dark = 0;
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    const y = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    luma[p] = y; sum += y;
+    if (y < 32) dark++;
+  }
+  const mean = sum / (sw * sh);
+  let lapSum = 0, lapSq = 0, n = 0;
+  for (let y = 1; y < sh - 1; y++) {
+    for (let x = 1; x < sw - 1; x++) {
+      const i = y * sw + x;
+      const v = 4 * luma[i] - luma[i - 1] - luma[i + 1] - luma[i - sw] - luma[i + sw];
+      lapSum += v; lapSq += v * v; n++;
+    }
+  }
+  const sharp = n ? (lapSq / n) - Math.pow(lapSum / n, 2) : 0;
+  const darkPct = dark / (sw * sh);
+  const issues = [];
+  if (mean < 42 || darkPct > 0.6) issues.push('dark');
+  if (sharp < 30) issues.push('blurry');
+  return { ok: issues.length === 0, issues: issues, mean: Math.round(mean), sharp: Math.round(sharp) };
+}
+function qualityNote(q) {
+  if (!q || q.unknown) return '';
+  const dark = q.issues && q.issues.indexOf('dark') >= 0;
+  const blur = q.issues && q.issues.indexOf('blurry') >= 0;
+  if (dark && blur) return 'Too dark and possibly blurry. Retake in better light, holding still.';
+  if (dark) return 'Too dark. Move so the light falls on this side of the car.';
+  if (blur) return 'Possibly blurry. Hold still, tap to focus, then retake.';
+  return '';
+}
 function compressImage(file, maxDim, quality) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -771,7 +834,8 @@ function compressImage(file, maxDim, quality) {
         const g = c.getContext('2d');
         g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
         g.drawImage(img, 0, 0, w, h);
-        resolve({ data: c.toDataURL('image/jpeg', quality), w, h });
+        const q = photoQuality(g, w, h);
+        resolve({ data: c.toDataURL('image/jpeg', quality), w, h, q: q });
       } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not an image this browser can read.')); };
@@ -1003,17 +1067,28 @@ function followupBanner(r) {
 }
 function captureView() {
   const r = S.cur;
+  const defs = shotDefs(r);
   const taken = SHOTS.filter((s) => r.shots && r.shots[s.key]).length;
+  const weak = defs.filter((d) => { const sh = r.shots && r.shots[d.key]; return sh && sh.q && sh.q.ok === false; }).length;
   const pct = Math.round((taken / SHOTS.length) * 100);
-  const cells = SHOTS.map((s, i) => {
+  const cells = defs.map((s, i) => {
     const shot = r.shots && r.shots[s.key];
+    const isExtra = i >= SHOTS.length;
+    const q = shot && shot.q;
+    const warn = q && q.ok === false
+      ? '<span class="q-chip">' + (q.issues.indexOf('dark') >= 0 && q.issues.indexOf('blurry') >= 0 ? 'Dark · blurry' : (q.issues.indexOf('dark') >= 0 ? 'Too dark' : 'Blurry')) + '</span>'
+      : '';
     return '<button class="shot ' + (shot ? 'done' : '') + '" type="button" data-act="shot" data-key="' + s.key + '" title="' + esc(s.hint) + '">'
       + '<span class="frame">' + (shot ? '<img src="' + shot.data + '" alt="' + esc(s.en) + ' photo">'
         : '<span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.2-1.8h7.2L16.8 6h1.7A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg>Tap to add</span>') + '</span>'
       + (shot ? '<span class="tick" aria-hidden="true">✓</span>' : '')
-      + '<span class="cap"><span class="idx">' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + esc(s.en) + '<span class="bn">' + s.bn + '</span></span></span>'
+      + warn
+      + '<span class="cap"><span class="idx">' + (isExtra ? 'X' : String(i + 1).padStart(2, '0')) + '</span><span class="nm">' + esc(s.en) + '<span class="bn">' + s.bn + '</span></span></span>'
       + '</button>';
-  }).join('');
+  }).join('')
+    + '<button class="shot shot-add" type="button" data-act="shot-extra" title="Add another view">'
+    + '<span class="frame"><span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg>Add more</span></span>'
+    + '<span class="cap"><span class="idx">+</span><span class="nm">Extra view<span class="bn">অতিরিক্ত ছবি</span></span></span></button>';
 
   return ''
     + '<div class="view-head"><div><span class="kicker">Step 01 · Photos</span><h1>Walk around, take eleven shots</h1>'
@@ -1044,7 +1119,8 @@ function captureView() {
     + '<div class="field" style="margin-top:14px"><label for="notes">Notes<span class="bn">নোট</span></label><textarea id="notes" placeholder="Anything the photos do not show: previous repairs, rust under the seal, a noise on the road test">' + esc(r.notes || '') + '</textarea></div>'
     + '</div></section>'
     + '<section class="card"><div class="card-h"><h2>Photo walk-around</h2>'
-    + '<div class="progress" style="min-width:220px;flex:1;max-width:340px"><span class="count">' + taken + ' of ' + SHOTS.length + '</span><span class="bar-track"><span class="bar-fill" style="width:' + pct + '%"></span></span></div></div>'
+    + '<div class="progress" style="min-width:220px;flex:1;max-width:340px"><span class="count">' + taken + ' of ' + SHOTS.length + '</span><span class="bar-track"><span class="bar-fill" style="width:' + pct + '%"></span></span>'
+    + (weak ? '<span class="badge warn" style="font-size:10.5px">' + weak + ' need a better photo</span>' : '') + '</div></div>'
     + '<div class="card-b" style="padding-bottom:0"><p style="font-size:13.5px;color:var(--ink-2)">Tap a frame to take or choose a photo. Photos are resized in this browser and never leave the device. Tap a filled frame to retake or remove it.</p></div>'
     + '<div class="shots">' + cells + '</div></section>';
 }
@@ -1233,10 +1309,11 @@ function reportView() {
   const rows = diffInspections(prev, r).filter((x) => x.status === 'new' || x.status === 'worse');
 
   const def = (k, val, kbn) => '<div class="def"><dt>' + esc(k) + (kbn ? ' <span class="bn">' + kbn + '</span>' : '') + '</dt><dd>' + (val ? esc(val) : '—') + '</dd></div>';
-  const shotCells = SHOTS.map((s, i) => {
+  const shotCells = shotDefs(r).map((s, i) => {
     const shot = r.shots && r.shots[s.key];
+    const isExtra = i >= SHOTS.length;
     return '<figure class="shot-cell" style="margin:0">' + (shot ? '<img src="' + shot.data + '" alt="' + esc(s.en) + '">' : '<div class="miss">Not captured</div>')
-      + '<figcaption>' + String(i + 1).padStart(2, '0') + ' ' + esc(s.en) + '</figcaption></figure>';
+      + '<figcaption>' + (isExtra ? 'X' + (i - SHOTS.length + 1) : String(i + 1).padStart(2, '0')) + ' ' + esc(s.en) + '</figcaption></figure>';
   }).join('');
   const tableRows = list.length ? list.map((x, i) => '<tr>'
     + '<td class="n" data-l="No.">' + (i + 1) + '</td>'
@@ -1287,7 +1364,7 @@ function reportView() {
     + def('Date', fmtDate(m.date)) + def('Inspector', m.inspector)
     + def('Workshop or company', m.org) + def('Location', [m.location, m.state].filter(Boolean).join(', '))
     + def('Job / claim ref', m.ref) + def('Findings', String(list.length))
-    + def('Photos taken', Object.keys(r.shots || {}).length + ' of ' + SHOTS.length) + def('Currency', m.currency)
+    + def('Photos taken', SHOTS.filter((x) => r.shots && r.shots[x.key]).length + ' of ' + SHOTS.length + (((r.extras || []).length) ? ' + ' + r.extras.length + ' extra' : '')) + def('Currency', m.currency)
     + '</div></div>'
 
     + '<div class="rp-sec allow-break"><h3>Photo record<span class="bn">ছবির রেকর্ড</span></h3><div class="shot-grid">' + shotCells + '</div></div>'
@@ -1469,14 +1546,14 @@ async function onClick(e) {
     if (act === 'shot') {
       const shot = S.cur.shots[key];
       if (shot) {
-        openSheet('<h3>' + esc(shotName(key)) + '</h3><p>' + esc(fmtDate(shot.ts)) + '</p>'
+        openSheet('<h3>' + esc(shotLabel(S.cur, key)) + '</h3><p>' + esc(fmtDate(shot.ts)) + (qualityNote(shot.q) ? '<br><strong style="color:var(--warn)">' + esc(qualityNote(shot.q)) + '</strong>' : '') + '</p>'
           + '<img src="' + shot.data + '" alt="" style="width:100%;border:1px solid var(--line);border-radius:2px">'
           + '<div class="acts"><button class="btn ghost" type="button" data-act="shot-remove" data-key="' + key + '">Remove</button>'
           + '<button class="btn ghost" type="button" data-act="shot-gallery" data-key="' + key + '">Choose another</button>'
           + '<button class="btn solid" type="button" data-act="shot-camera" data-key="' + key + '">Retake</button></div>');
       } else {
-        const s = SHOTS.find((x) => x.key === key);
-        openSheet('<h3>' + esc(s.en) + ' <span class="bn">' + s.bn + '</span></h3><p>' + esc(s.hint) + '</p>'
+        const def = shotDefs(S.cur).find((x) => x.key === key) || { en: 'Extra photo', bn: 'অতিরিক্ত ছবি', hint: 'Any extra view you want on the record.' };
+        openSheet('<h3>' + esc(def.en) + ' <span class="bn">' + def.bn + '</span></h3><p>' + esc(def.hint) + '</p>'
           + '<div class="acts"><button class="btn ghost" type="button" data-act="shot-gallery" data-key="' + key + '">Choose from gallery</button>'
           + '<button class="btn solid" type="button" data-act="shot-camera" data-key="' + key + '">Take photo</button></div>');
       }
@@ -1486,7 +1563,7 @@ async function onClick(e) {
       const k = key;
       closeSheet();
       pickPhoto(async (out) => {
-        S.cur.shots[k] = { data: out.data, w: out.w, h: out.h, ts: nowISO() };
+        S.cur.shots[k] = { data: out.data, w: out.w, h: out.h, ts: nowISO(), q: out.q || null };
         await saveNow(); render();
         toast('Photo saved · ' + shotName(k));
       }, act === 'shot-camera');
@@ -1495,6 +1572,18 @@ async function onClick(e) {
     if (act === 'shot-remove') {
       delete S.cur.shots[key];
       await saveNow(); closeSheet(); render();
+      return;
+    }
+    if (act === 'shot-extra') {
+      if (!S.cur.extras) S.cur.extras = [];
+      const n = S.cur.extras.length + 1;
+      const key = 'x' + n;
+      S.cur.extras.push({ key: key, label: 'Extra ' + n });
+      await saveNow();
+      const def = { en: 'Extra ' + n, bn: 'অতিরিক্ত ছবি', hint: 'Any extra view you want on the record.' };
+      openSheet('<h3>' + esc(def.en) + ' <span class="bn">' + def.bn + '</span></h3><p>' + esc(def.hint) + '</p>'
+        + '<div class="acts"><button class="btn ghost" type="button" data-act="shot-gallery" data-key="' + key + '">Choose from gallery</button>'
+        + '<button class="btn solid" type="button" data-act="shot-camera" data-key="' + key + '">Take photo</button></div>');
       return;
     }
     if (act === 'draft-new') { S.draft = draftDefaults(); render(); return; }
@@ -1680,4 +1769,4 @@ init();
 })();
 </script>
 </body>
-</html>
+  </html>
