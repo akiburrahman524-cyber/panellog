@@ -1268,6 +1268,7 @@ function reportView() {
     + '<div class="report-actions no-print">'
     + '<button class="btn solid" type="button" data-act="print">Print or save as PDF<span class="bn">প্রিন্ট / পিডিএফ</span></button>'
     + '<button class="btn ghost" type="button" data-act="export">Export this inspection<span class="bn">ফাইল রপ্তানি</span></button>'
+    + '<button class="btn ghost" type="button" data-act="export-csv">Export CSV</button>'
     + '<button class="btn ghost" type="button" data-act="followup" data-id="' + r.id + '">New follow-up inspection</button>'
     + '<span style="font-size:12.5px;color:var(--ink-3)">Print opens your browser\'s print sheet. Choose "Save as PDF" there for a file.</span>'
     + '</div>'
@@ -1381,6 +1382,28 @@ function fileSlug(r) {
   return 'panellog-' + p + '-' + String(r.meta.date || todayLocal());
 }
 function exportOne(r) { download(fileSlug(r) + '.json', { app: 'panellog', version: 1, exportedAt: nowISO(), inspections: [r] }); }
+function downloadText(name, text, mime) {
+  try {
+    const blob = new Blob([text], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('Saved ' + name);
+  } catch (e) { toast('This browser blocked the download. Try opening the file in Chrome or Safari.'); }
+}
+function csvCell(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCsv(r) {
+  const head = ['No', 'Panel', 'Damage', 'Severity', 'Length cm', 'Width cm', 'Note', 'Estimate', 'Currency', 'Photo attached'];
+  const rows = (r.damages || []).map((d, i) => [i + 1, partName(d.part), typeName(d.type), sevName(d.severity), d.lenCm || '', d.widCm || '', d.note || '', Number(d.estimate || 0).toFixed(2), r.meta.currency || 'MYR', d.photo && d.photo.data ? 'yes' : 'no']);
+  const lines = [head].concat(rows).map((row) => row.map(csvCell).join(','));
+  lines.push('');
+  lines.push(['', '', '', '', '', '', 'Total', totalOf(r).toFixed(2), r.meta.currency || 'MYR', ''].map(csvCell).join(','));
+  downloadText(fileSlug(r) + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
 function exportAll() {
   if (!S.list.length) { toast('There is nothing to export yet.'); return; }
   download('panellog-backup-' + todayLocal() + '.json', { app: 'panellog', version: 1, exportedAt: nowISO(), inspections: S.list });
@@ -1520,6 +1543,7 @@ async function onClick(e) {
     if (act === 'theme') { toggleTheme(); return; }
     if (act === 'print') { window.print(); return; }
     if (act === 'export') { if (S.cur) exportOne(S.cur); return; }
+    if (act === 'export-csv') { if (S.cur) exportCsv(S.cur); return; }
     if (act === 'export-all') { exportAll(); return; }
     if (act === 'import') { $('#file-import').click(); return; }
     if (act === 'delete-inspection') {
