@@ -66,6 +66,73 @@ Built and tested:
 2. Guided capture: 11 fixed shots, progress count, tick per frame, retake, remove, tap-to-add sheet with camera or gallery, plus unlimited "add more" slots that appear in the report as Extra 1, Extra 2.
 2b. Video input: pick a video, the app samples up to 14 moments, scores each frame on sharpness and brightness, drops near-duplicates (8x8 signature comparison), keeps the best four and offers them with a destination each (an empty guided slot or an extra). Tested with a 7-second clip in test7.mjs.
 2c. Upload validation: photos must be image/* under 25 MB, videos video/* under 150 MB, and an import drops any shot or damage photo that is not a base64 image data URL, caps notes and extra slots. A wrong file type now says why instead of failing silently.
+
+Free, no-signup browser tool for recording car damage by hand: guided photos, panel-by-panel marking, comparison against an earlier inspection, and a printable A4 report. Everything stays in the browser. No account, no server, no AI detection.
+
+Live: https://panellog.onrender.com/
+Repo: https://github.com/akiburrahman524-cyber/panellog (public, index.html + README.md)
+Owner: Akibur Rahman. Language: English with Bangla labels. Malaysia first (MYR default, Malaysian states, Malaysian plate hint).
+
+Last updated: 15 Dec 2026, 12:34 (+08).
+
+---
+
+## 1. What exists today (verified on disk, not from memory)
+
+| Path | What it is | Size |
+| --- | --- | --- |
+| `/downloads/build/shell.html` | HTML shell: head, header, step nav, view container, theme bootstrap script | 60 lines |
+| `/downloads/build/app.css` | All styles: tokens, light + dark themes, print sheet, responsive rules | 496 lines |
+| `/downloads/build/app.js` | Whole app: storage, routing, views, comparison, report, export/import, theme | 1,103 lines |
+| `/downloads/build/build.mjs` | Inlines CSS and JS into one HTML file | 9 lines |
+| `/downloads/index.html` | Built artifact, single file, 200,164 bytes | 200,164 B |
+| `/downloads/build/test.mjs` | Desktop flow test (create, photos, findings, report, follow-up, compare, reload, export) | — |
+| `/downloads/build/test2.mjs` | Phone flow at 390/320, touch tap, export, delete, import round trip | — |
+| `/downloads/build/test3.mjs` | Edge cases: empty report, long text, currency switch, finding delete | — |
+| `/downloads/build/audit.mjs` | Width sweep 320–2560 + landscape, overflow and tap-target scan | — |
+| `/downloads/build/verify.mjs` | Dark mode: toggle, persistence, dark overflow sweep, dark print | — |
+| `/downloads/build/live.mjs`, `live2.mjs` | Live-site checks against the Render URL | — |
+| `/downloads/build/test4.mjs` | CSV export: file written, quoting, total row | — |
+| `/downloads/build/test5.mjs` | Photo quality check, retake warning, add-more slot, extra photo in the report | — |
+| `/downloads/build/test6.mjs` | Panel map activation by pointer, touch, keyboard Enter, keyboard Space and real mouse click, plus marker click edits | — |
+| `/downloads/build/diag.mjs` | Event-sequence probe for the panel map (run against local or live) | — |
+| `/downloads/build/test7.mjs` | Video upload, best-frame picking, destination assignment, report inclusion, and refusal of a non-image upload | — |
+| `/downloads/build/test8.mjs` | Body colour estimate from a navy test photo, closest database match, manual override, report colour row | — |
+| `/downloads/build/test8b.mjs` | Red test photo at 390px, hex in the red range, colour survives reload, no overflow | — |
+| `/downloads/build/test13.mjs` | PWA: manifest linked and parsed, embedded SVG icon, service worker registers and activates, online/offline indicator, offline reload still opens the app and can start an inspection | — |
+| `/downloads/build/manifest.webmanifest`, `sw.js` | Shipped beside index.html: web app manifest and the network-first service worker | — |
+| `/downloads/build/test12.mjs` | History search: empty box lists all, model, customer, plate, panel name, damage type, two-word AND, date year, no-match message and empty state, Bangla panel label | — |
+| `/downloads/build/test11.mjs` | Report: damage score and its printed rule, price table by panel and damage type with editable unit price, subtotal and rate total, privacy statement, unit price surviving a reload, summary image download, no overflow at 390px | — |
+| `/downloads/build/matrix-live.mjs` | Full responsive matrix against a host: 10 widths x 2 orientations x 4 views plus the recolour sheet, checking overflow, control size and console errors | — |
+| `/downloads/build/test10.mjs` | Recolour preview: canvas drawn, body recoloured on the after half, original kept on the before half, sky untouched, split slider, four finishes differ, PNG download | — |
+| `/downloads/build/test10b.mjs` | Recolour preview at 390px: sheet opens, canvas fits, no horizontal overflow | — |
+| `/downloads/build/test9.mjs` | Colour list export as panellog-colours.json, CSV import of paint codes with a quoted name and one bad row, duplicate protection, JSON round trip, survival after reload | — |
+| `/downloads/build/test-navy.jpg`, `test-red.jpg` | Synthetic body-colour fixtures for the colour tests | — |
+| `/downloads/build/AUDIT.md` | Audit of the current build against the 15 Dec master guide (Parts 1-5 gates and the 6.4 product spec), with the model blocker and the data needed | — |
+| `/downloads/build/colors.json` | The seeded colour database the app loads at runtime: 169 colours, fields id, name, family, hex, finish, brand, oem_code, every one marked generic, no OEM codes | 34,002 B |
+| `/downloads/build/train.md` | Model plan: the two datasets and their licences, the free Colab T4 route, the ONNX export and the evaluation step, and what the numbers will and will not prove | 8,114 B |
+| `/downloads/build/train/prepare_dataset.py`, `train_yolo_seg.py`, `export_onnx.py`, `evaluate_onnx.py`, `classes-damage.yaml`, `classes-parts.yaml` | Training, export and evaluation scripts plus class lists. Written and syntax-checked, never run: no GPU, no dataset and no ultralytics on this machine | — |
+| `/downloads/build/capture-doc.mjs` | Capture script for the guide: drives the live site at 390px in Bangla mode and writes 17 screenshots | — |
+| `/downloads/doc/panellog-guide-bn.html` | Source of the Bangla A to Z guide, A5 print stylesheet, 16 sections | 39,576 B |
+| `/downloads/Panellog-guide-Bangla-2026-12-15.pdf` | The A to Z guide, A5, 16 pages, Bangla with English technical terms, dated on the cover | 2,215,524 B |
+| `/downloads/build/test17.mjs` | Language switch: three states, English-only hides every Bangla label on the page, Bangla-only drops the English, a view built after the switch follows it, the choice survives a reload, switching back restores both | — |
+| `/downloads/build/test16.mjs` | Report part-by-part table: one row per part, worst first, findings counted, estimates added, manual wording kept while no model is loaded, AI wording absent, print or save-as-PDF action present | — |
+| `/downloads/build/test15.mjs` | Blur tool: sheet offers it, editor opens, dragging marks a box, applying writes a new photo, the record flags the hidden area, the pixels inside the box change, the report states it, and stored photos carry no EXIF or GPS | — |
+| `/downloads/build/test14.mjs` | Colour database: file served and parsed, at least 150 colours, spec fields present, all generic, no invented codes, picker filled from the file, export carries brand and oem_code, inlined fallback when the file is blocked | — |
+| `/downloads/build/HOSTING.md` | Monthly cost per service, checked from the providers' pricing pages on 15 Dec, with the decision the owner has to make | — |
+| `/downloads/build/audit/`, `dark/`, `shots/` | Screenshots and PDFs produced by those runs | — |
+
+Repo contents: `README.md` (55 B) and `index.html` (112,365 B). The live site serves byte-identical content (md5 matches the build).
+
+There was no PROGRESS.md before this file. There is no local git repository: the repo on GitHub is the only version history, updated by web commits.
+
+## 2. Feature status
+
+Built and tested:
+1. Vehicle and inspection details (plate, make, model, variant, year, colour, VIN, odometer, date, inspector, workshop, location, state, customer, phone, job ref, currency, notes).
+2. Guided capture: 11 fixed shots, progress count, tick per frame, retake, remove, tap-to-add sheet with camera or gallery, plus unlimited "add more" slots that appear in the report as Extra 1, Extra 2.
+2b. Video input: pick a video, the app samples up to 14 moments, scores each frame on sharpness and brightness, drops near-duplicates (8x8 signature comparison), keeps the best four and offers them with a destination each (an empty guided slot or an extra). Tested with a 7-second clip in test7.mjs.
+2c. Upload validation: photos must be image/* under 25 MB, videos video/* under 150 MB, and an import drops any shot or damage photo that is not a base64 image data URL, caps notes and extra slots. A wrong file type now says why instead of failing silently.
 2a. Per-image quality check on every photo: sharpness (Laplacian variance on a 320px copy) and brightness (mean luma plus dark-pixel share). A weak photo gets a chip on the frame ("Too dark", "Blurry", "Dark · blurry"), a count in the capture header, and a retake hint in the photo sheet. Measured, not guessed, and it only warns: the photo is still kept.
 2d. Body colour detection: reads the body panel area (centre 25-75% by 28-72%) of any guided shot, bins pixels by hue, saturation and value, drops very dark and blown-white pixels, averages the dominant bin, and reports HEX, RGB, the share of sampled pixels it used, and the closest entry in a 169-colour table by CIE Lab distance. The estimate is labelled "estimated from photo" and can be replaced at any time by picking a colour by hand from the same table. The estimate is stored with the inspection, so it survives a reload, and it prints in the report as a swatch, name and hex. Tested in test8.mjs and test8b.mjs: a navy body reads Deep Blue #1F3A69 (difference 2.4), a red body reads in the red family with a hex whose red channel dominates.
 2e. Colour list file and paint-code import: "Save colours" writes panellog-colours.json with every entry (name, family, hex, finish, generic flag, code). "Import colours" takes that JSON back, or a CSV of paint codes with name and hex columns plus optional family, finish and code. Rows without a valid name and hex are skipped and the count is reported. Duplicates are ignored, the list is capped at 500 imported entries, and imported colours are stored in the browser, so they survive a reload. Nothing is invented: every imported entry is marked generic unless the file says otherwise, and the file carries whatever code the importer supplied. Tested in test9.mjs.
@@ -154,3 +221,21 @@ Still open from the QA list: the panel list per body type (pickup bed and tailga
 
 
 Hosting: today $0.00 per month (Render static site, always free and no idle spin-down; GitHub free; no database; AI runs on the device). A server plus database for sync, backup and share links would be $13.00 per month on Render, or from $5.00 on Cloudflare Workers. Nothing has been switched or paid for; the figures and the decision are in HOSTING.md.
+
+## Open work as of 15 Dec 2026, 12:43 (+08)
+
+Two changes are in the local build (`app.js` + `/downloads/index.html`, rebuilt 208,907 chars) and are NOT committed:
+
+1. **Index arithmetic sentence (done, tested, in the five PDFs).** `scoreSentence(sc)` in `app.js` replaced the old inline sentence. It now prints "Total subtracted 49.9. 100 − 49.9 = 50.1, rounded to 50." and, when the penalty passes 100, "Total subtracted 222.6, which is more than 100, so the index stops at 0." Previously it printed a false equation (100 − 49.9 = 50).
+
+2. **Map position for findings added from the panel dropdown (not started).** `draftDefaults()` still returns `x: 0.5, y: 0.5`, so every finding added without tapping the diagram stacks at the centre of the car, and the report shows pins that do not sit on the panel they name (visible in all five sample PDFs). Plan: `draftDefaults` returns `x: null, y: null`; a finding keeps the tapped position when the inspector tapped the diagram; at render time a fixup pass places every unpinned finding at the centre of its panel by reading `getBBox()` of `#dg [data-part="<id>"]` inside the diagram's viewBox, then converting to a percentage, and offsets duplicates on the same panel in a small ring. Run the pass in the editor (`damageView`) and in the report (`reportHtml`), before print.
+
+After both: rebuild, regenerate the five samples with `node qa/samples.mjs`, check page 2 of each, then commit `index.html` + `PROGRESS.md` through the GitHub file editor (config-h saving browser; the lease is often held by another task, so retry with backoff).
+
+## Settled 15 Dec 2026, 14:25 (+08)
+
+All three of the following are committed to `index.html` in one change ("Place pins on the panel, say when a finding has no photo, and describe the score cap correctly"):
+
+1. **Score sentence.** The real formula is `1 + Math.min(1.5, Math.log10(1 + area) / 2)`: the cap of 1.5 sits on the half-term, so the multiplier tops out at 2.5 and the cap starts to bite at 999 cm². The old sentence said the cap applied to the log itself, which would have given 1.75 and a different number. The sentence now describes the code, and `scoreSentence()` prints the rounding when the index is not a whole number.
+2. **Map pins.** `draftDefaults()` returns `x: null, y: null`; a finding saved without a tapped position takes the centre of the panel it names (`partCentre()` reads `getBBox()` of `#dg [data-part]` against the diagram viewBox), with a small offset for several findings on one panel. The report line reads "pin placed on that panel; the inspector did not tap the diagram" for those, and keeps the percentage for a tapped one. Tapped positions still win.
+3. **Pajero wording.** "No photo attached" is now "Recorded without a photograph", with one line above the section saying a photograph is optional per finding and that the photo record above is the full set taken.
