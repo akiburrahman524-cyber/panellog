@@ -1,0 +1,1699 @@
+{
+  "app": "panellog",
+  "kind": "colours",
+  "version": 1,
+  "note": "Generic colour names only. No OEM codes are included and none are invented; add your own with the CSV import or by filling brand and oem_code.",
+  "count": 169,
+  "colours": [
+    {
+      "id": "c001",
+      "name": "Glacier White",
+      "family": "White",
+      "hex": "#F4F4F0",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c002",
+      "name": "Arctic White",
+      "family": "White",
+      "hex": "#F7F7F5",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c003",
+      "name": "Ivory White",
+      "family": "White",
+      "hex": "#F3EEE2",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c004",
+      "name": "Pearl White",
+      "family": "White",
+      "hex": "#F6F4EC",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c005",
+      "name": "Diamond White",
+      "family": "White",
+      "hex": "#FAFAF8",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c006",
+      "name": "Polar White",
+      "family": "White",
+      "hex": "#F0F1EF",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c007",
+      "name": "Alpine White",
+      "family": "White",
+      "hex": "#EDEEEA",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c008",
+      "name": "Snow White",
+      "family": "White",
+      "hex": "#FBFBF9",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c009",
+      "name": "Ceramic White",
+      "family": "White",
+      "hex": "#EFEDE6",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c010",
+      "name": "Porcelain White",
+      "family": "White",
+      "hex": "#E9E6DD",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c011",
+      "name": "Cream White",
+      "family": "White",
+      "hex": "#F1EBD9",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c012",
+      "name": "Frost White",
+      "family": "White",
+      "hex": "#E8EDEC",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c013",
+      "name": "Cloud White",
+      "family": "White",
+      "hex": "#F2F1ED",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c014",
+      "name": "Bright Silver",
+      "family": "Silver",
+      "hex": "#C8CCCE",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c015",
+      "name": "Sterling Silver",
+      "family": "Silver",
+      "hex": "#B9BEC1",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c016",
+      "name": "Platinum Silver",
+      "family": "Silver",
+      "hex": "#C2C6C4",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c017",
+      "name": "Titanium Silver",
+      "family": "Silver",
+      "hex": "#A9AEB2",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c018",
+      "name": "Moonlight Silver",
+      "family": "Silver",
+      "hex": "#B4B9BD",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c019",
+      "name": "Liquid Silver",
+      "family": "Silver",
+      "hex": "#C6CACC",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c020",
+      "name": "Chrome Silver",
+      "family": "Silver",
+      "hex": "#D2D6D8",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c021",
+      "name": "Graphite Silver",
+      "family": "Silver",
+      "hex": "#9CA1A5",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c022",
+      "name": "Satin Silver",
+      "family": "Silver",
+      "hex": "#BFC3C2",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c023",
+      "name": "Ice Silver",
+      "family": "Silver",
+      "hex": "#CBD0D2",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c024",
+      "name": "Gunmetal Silver",
+      "family": "Silver",
+      "hex": "#8F9599",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c025",
+      "name": "Smoke Silver",
+      "family": "Silver",
+      "hex": "#A2A7AA",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c026",
+      "name": "Steel Silver",
+      "family": "Silver",
+      "hex": "#B0B5B8",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c027",
+      "name": "Storm Grey",
+      "family": "Grey",
+      "hex": "#6B7175",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c028",
+      "name": "Graphite Grey",
+      "family": "Grey",
+      "hex": "#4E5458",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c029",
+      "name": "Slate Grey",
+      "family": "Grey",
+      "hex": "#5A6065",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c030",
+      "name": "Ash Grey",
+      "family": "Grey",
+      "hex": "#7C8286",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c031",
+      "name": "Cement Grey",
+      "family": "Grey",
+      "hex": "#8A8F92",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c032",
+      "name": "Charcoal Grey",
+      "family": "Grey",
+      "hex": "#3C4145",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c033",
+      "name": "Magnetite Grey",
+      "family": "Grey",
+      "hex": "#55595C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c034",
+      "name": "Thunder Grey",
+      "family": "Grey",
+      "hex": "#666B6F",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c035",
+      "name": "Urban Grey",
+      "family": "Grey",
+      "hex": "#737879",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c036",
+      "name": "Fog Grey",
+      "family": "Grey",
+      "hex": "#9AA0A2",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c037",
+      "name": "Basalt Grey",
+      "family": "Grey",
+      "hex": "#585D61",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c038",
+      "name": "Quartz Grey",
+      "family": "Grey",
+      "hex": "#8D9296",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c039",
+      "name": "Titan Grey",
+      "family": "Grey",
+      "hex": "#4A4F53",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c040",
+      "name": "Jet Black",
+      "family": "Black",
+      "hex": "#111214",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c041",
+      "name": "Obsidian Black",
+      "family": "Black",
+      "hex": "#141619",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c042",
+      "name": "Piano Black",
+      "family": "Black",
+      "hex": "#0E0F11",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c043",
+      "name": "Midnight Black",
+      "family": "Black",
+      "hex": "#171A1E",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c044",
+      "name": "Phantom Black",
+      "family": "Black",
+      "hex": "#1B1D20",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c045",
+      "name": "Carbon Black",
+      "family": "Black",
+      "hex": "#191B1D",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c046",
+      "name": "Matte Black",
+      "family": "Black",
+      "hex": "#1A1B1C",
+      "finish": "matte",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c047",
+      "name": "Sapphire Black",
+      "family": "Black",
+      "hex": "#131A20",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c048",
+      "name": "Onyx Black",
+      "family": "Black",
+      "hex": "#16181A",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c049",
+      "name": "Caviar Black",
+      "family": "Black",
+      "hex": "#121314",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c050",
+      "name": "Soft Black",
+      "family": "Black",
+      "hex": "#1E2022",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c051",
+      "name": "Satin Black",
+      "family": "Black",
+      "hex": "#202224",
+      "finish": "matte",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c052",
+      "name": "Deep Black",
+      "family": "Black",
+      "hex": "#0F1012",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c053",
+      "name": "Solid Red",
+      "family": "Red",
+      "hex": "#C0272D",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c054",
+      "name": "Racing Red",
+      "family": "Red",
+      "hex": "#B31E26",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c055",
+      "name": "Sunset Red",
+      "family": "Red",
+      "hex": "#C7482F",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c056",
+      "name": "Ruby Red",
+      "family": "Red",
+      "hex": "#9B1B2A",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c057",
+      "name": "Candy Red",
+      "family": "Red",
+      "hex": "#B0182B",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c058",
+      "name": "Chili Red",
+      "family": "Red",
+      "hex": "#A81C22",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c059",
+      "name": "Crimson Red",
+      "family": "Red",
+      "hex": "#8C1A24",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c060",
+      "name": "Maroon",
+      "family": "Red",
+      "hex": "#6E1A22",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c061",
+      "name": "Burgundy",
+      "family": "Red",
+      "hex": "#5E1B25",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c062",
+      "name": "Signal Red",
+      "family": "Red",
+      "hex": "#CE2A2A",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c063",
+      "name": "Vermilion",
+      "family": "Red",
+      "hex": "#D4482C",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c064",
+      "name": "Cherry Red",
+      "family": "Red",
+      "hex": "#A41B2E",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c065",
+      "name": "Copper Red",
+      "family": "Red",
+      "hex": "#A34434",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c066",
+      "name": "Solar Orange",
+      "family": "Orange",
+      "hex": "#E2661F",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c067",
+      "name": "Burnt Orange",
+      "family": "Orange",
+      "hex": "#C25A22",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c068",
+      "name": "Amber Orange",
+      "family": "Orange",
+      "hex": "#DE8A20",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c069",
+      "name": "Tangerine",
+      "family": "Orange",
+      "hex": "#E8762A",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c070",
+      "name": "Copper Orange",
+      "family": "Orange",
+      "hex": "#B4622C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c071",
+      "name": "Bronze Orange",
+      "family": "Orange",
+      "hex": "#A65B2A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c072",
+      "name": "Pumpkin",
+      "family": "Orange",
+      "hex": "#D96A20",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c073",
+      "name": "Mandarin",
+      "family": "Orange",
+      "hex": "#EA7A22",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c074",
+      "name": "Rust Orange",
+      "family": "Orange",
+      "hex": "#A44A20",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c075",
+      "name": "Apricot",
+      "family": "Orange",
+      "hex": "#E59B5A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c076",
+      "name": "Coral Orange",
+      "family": "Orange",
+      "hex": "#DE6F52",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c077",
+      "name": "Saffron",
+      "family": "Orange",
+      "hex": "#E09327",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c078",
+      "name": "Peach",
+      "family": "Orange",
+      "hex": "#EBB08A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c079",
+      "name": "Sunflower Yellow",
+      "family": "Yellow",
+      "hex": "#F0C020",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c080",
+      "name": "Lemon Yellow",
+      "family": "Yellow",
+      "hex": "#F2DE4E",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c081",
+      "name": "Golden Yellow",
+      "family": "Yellow",
+      "hex": "#E0B01C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c082",
+      "name": "Mustard",
+      "family": "Yellow",
+      "hex": "#C79A22",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c083",
+      "name": "Sand Yellow",
+      "family": "Yellow",
+      "hex": "#D8C070",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c084",
+      "name": "Champagne Gold",
+      "family": "Yellow",
+      "hex": "#D6BE86",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c085",
+      "name": "Ivory Yellow",
+      "family": "Yellow",
+      "hex": "#F0E7C0",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c086",
+      "name": "Taxi Yellow",
+      "family": "Yellow",
+      "hex": "#F2C300",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c087",
+      "name": "Citrine",
+      "family": "Yellow",
+      "hex": "#D9CE44",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c088",
+      "name": "Honey",
+      "family": "Yellow",
+      "hex": "#D2A63C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c089",
+      "name": "Banana",
+      "family": "Yellow",
+      "hex": "#F3E06A",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c090",
+      "name": "Ochre",
+      "family": "Yellow",
+      "hex": "#C08C2A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c091",
+      "name": "Wheat",
+      "family": "Yellow",
+      "hex": "#DFCB94",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c092",
+      "name": "Racing Green",
+      "family": "Green",
+      "hex": "#1E4B36",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c093",
+      "name": "Emerald Green",
+      "family": "Green",
+      "hex": "#1F6B4A",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c094",
+      "name": "British Green",
+      "family": "Green",
+      "hex": "#20402F",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c095",
+      "name": "Olive Green",
+      "family": "Green",
+      "hex": "#5A5E33",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c096",
+      "name": "Forest Green",
+      "family": "Green",
+      "hex": "#24402C",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c097",
+      "name": "Mint Green",
+      "family": "Green",
+      "hex": "#A8C9B4",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c098",
+      "name": "Sage Green",
+      "family": "Green",
+      "hex": "#8FA089",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c099",
+      "name": "Teal Green",
+      "family": "Green",
+      "hex": "#1F5A55",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c100",
+      "name": "Sea Green",
+      "family": "Green",
+      "hex": "#3C7A66",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c101",
+      "name": "Lime Green",
+      "family": "Green",
+      "hex": "#9CC42E",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c102",
+      "name": "Moss Green",
+      "family": "Green",
+      "hex": "#4A5334",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c103",
+      "name": "Jungle Green",
+      "family": "Green",
+      "hex": "#2C5A3C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c104",
+      "name": "Pistachio",
+      "family": "Green",
+      "hex": "#BFCB94",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c105",
+      "name": "Deep Blue",
+      "family": "Blue",
+      "hex": "#1B3A66",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c106",
+      "name": "Navy Blue",
+      "family": "Blue",
+      "hex": "#172A45",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c107",
+      "name": "Royal Blue",
+      "family": "Blue",
+      "hex": "#1E4C8A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c108",
+      "name": "Sky Blue",
+      "family": "Blue",
+      "hex": "#7FB2D6",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c109",
+      "name": "Ocean Blue",
+      "family": "Blue",
+      "hex": "#1F5673",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c110",
+      "name": "Midnight Blue",
+      "family": "Blue",
+      "hex": "#141E33",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c111",
+      "name": "Steel Blue",
+      "family": "Blue",
+      "hex": "#4C6E8A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c112",
+      "name": "Petrol Blue",
+      "family": "Blue",
+      "hex": "#1D4F5C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c113",
+      "name": "Cobalt Blue",
+      "family": "Blue",
+      "hex": "#2050A0",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c114",
+      "name": "Ice Blue",
+      "family": "Blue",
+      "hex": "#B7CBD6",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c115",
+      "name": "Denim Blue",
+      "family": "Blue",
+      "hex": "#3C5A7A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c116",
+      "name": "Azure",
+      "family": "Blue",
+      "hex": "#2E7BB5",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c117",
+      "name": "Indigo",
+      "family": "Blue",
+      "hex": "#2A2F5A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c118",
+      "name": "Espresso Brown",
+      "family": "Brown",
+      "hex": "#4A3327",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c119",
+      "name": "Chocolate Brown",
+      "family": "Brown",
+      "hex": "#3E2A20",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c120",
+      "name": "Mocha",
+      "family": "Brown",
+      "hex": "#6A4A34",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c121",
+      "name": "Chestnut",
+      "family": "Brown",
+      "hex": "#6E3F26",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c122",
+      "name": "Bronze Brown",
+      "family": "Brown",
+      "hex": "#7A5334",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c123",
+      "name": "Taupe",
+      "family": "Brown",
+      "hex": "#8A7A6A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c124",
+      "name": "Walnut",
+      "family": "Brown",
+      "hex": "#5C4030",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c125",
+      "name": "Cocoa",
+      "family": "Brown",
+      "hex": "#4F352A",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c126",
+      "name": "Sienna",
+      "family": "Brown",
+      "hex": "#8B4A2C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c127",
+      "name": "Umber",
+      "family": "Brown",
+      "hex": "#5A3A26",
+      "finish": "matte",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c128",
+      "name": "Cognac",
+      "family": "Brown",
+      "hex": "#8C5A34",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c129",
+      "name": "Sand Brown",
+      "family": "Brown",
+      "hex": "#A98B68",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c130",
+      "name": "Coffee",
+      "family": "Brown",
+      "hex": "#3B2C24",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c131",
+      "name": "Desert Beige",
+      "family": "Beige",
+      "hex": "#D6C6A8",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c132",
+      "name": "Champagne Beige",
+      "family": "Beige",
+      "hex": "#DCCDB0",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c133",
+      "name": "Sand Beige",
+      "family": "Beige",
+      "hex": "#CDBA96",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c134",
+      "name": "Stone Beige",
+      "family": "Beige",
+      "hex": "#C2B49C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c135",
+      "name": "Latte",
+      "family": "Beige",
+      "hex": "#C8B79E",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c136",
+      "name": "Almond",
+      "family": "Beige",
+      "hex": "#D9CCB4",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c137",
+      "name": "Cashmere",
+      "family": "Beige",
+      "hex": "#D2C4AC",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c138",
+      "name": "Mushroom",
+      "family": "Beige",
+      "hex": "#B5A794",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c139",
+      "name": "Linen",
+      "family": "Beige",
+      "hex": "#E0D6C2",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c140",
+      "name": "Taupe Beige",
+      "family": "Beige",
+      "hex": "#A99C8A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c141",
+      "name": "Oyster",
+      "family": "Beige",
+      "hex": "#DED5C6",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c142",
+      "name": "Biscuit",
+      "family": "Beige",
+      "hex": "#CBB18C",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c143",
+      "name": "Pebble",
+      "family": "Beige",
+      "hex": "#B8AC9A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c144",
+      "name": "Deep Purple",
+      "family": "Purple",
+      "hex": "#3B2A55",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c145",
+      "name": "Plum",
+      "family": "Purple",
+      "hex": "#4A2340",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c146",
+      "name": "Violet",
+      "family": "Purple",
+      "hex": "#5B3A78",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c147",
+      "name": "Lavender",
+      "family": "Purple",
+      "hex": "#A99BC4",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c148",
+      "name": "Mauve",
+      "family": "Purple",
+      "hex": "#8A6E86",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c149",
+      "name": "Aubergine",
+      "family": "Purple",
+      "hex": "#3A1F2E",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c150",
+      "name": "Grape",
+      "family": "Purple",
+      "hex": "#4E2F5E",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c151",
+      "name": "Lilac",
+      "family": "Purple",
+      "hex": "#C0B2D0",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c152",
+      "name": "Amethyst",
+      "family": "Purple",
+      "hex": "#6A3E7A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c153",
+      "name": "Orchid",
+      "family": "Purple",
+      "hex": "#B08AB8",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c154",
+      "name": "Mulberry",
+      "family": "Purple",
+      "hex": "#5A2740",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c155",
+      "name": "Indigo Purple",
+      "family": "Purple",
+      "hex": "#33284A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c156",
+      "name": "Heather",
+      "family": "Purple",
+      "hex": "#9A8AA8",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c157",
+      "name": "Rose Pink",
+      "family": "Pink",
+      "hex": "#C97C8A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c158",
+      "name": "Blush Pink",
+      "family": "Pink",
+      "hex": "#E0B0B4",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c159",
+      "name": "Magenta",
+      "family": "Pink",
+      "hex": "#A32A6A",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c160",
+      "name": "Fuchsia",
+      "family": "Pink",
+      "hex": "#B03A78",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c161",
+      "name": "Coral Pink",
+      "family": "Pink",
+      "hex": "#DE8F86",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c162",
+      "name": "Salmon",
+      "family": "Pink",
+      "hex": "#E29A88",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c163",
+      "name": "Raspberry",
+      "family": "Pink",
+      "hex": "#8E2A48",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c164",
+      "name": "Baby Pink",
+      "family": "Pink",
+      "hex": "#EFC9CE",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c165",
+      "name": "Dusty Rose",
+      "family": "Pink",
+      "hex": "#B98A90",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c166",
+      "name": "Wine Pink",
+      "family": "Pink",
+      "hex": "#7A2A3E",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c167",
+      "name": "Peony",
+      "family": "Pink",
+      "hex": "#D48A96",
+      "finish": "metallic",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c168",
+      "name": "Watermelon",
+      "family": "Pink",
+      "hex": "#D2545E",
+      "finish": "solid",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    },
+    {
+      "id": "c169",
+      "name": "Ballet Pink",
+      "family": "Pink",
+      "hex": "#F0D3D6",
+      "finish": "pearl",
+      "brand": "",
+      "oem_code": "",
+      "generic": true
+    }
+  ]
+}
