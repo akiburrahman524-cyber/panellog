@@ -1808,6 +1808,13 @@ function captureView() {
 function draftDefaults(part) {
   return { id: null, part: part || 'bumper-front', type: 'scratch', severity: 1, lenCm: '', widCm: '', note: '', estimate: '', x: 0.5, y: 0.5, photo: null };
 }
+function scoreSentence(sc) {
+  const pen = Math.round(sc.penalty * 10) / 10;
+  if (pen >= 100) return 'Total subtracted ' + pen + ', which is more than 100, so the index stops at 0.';
+  const exact = Math.round((100 - pen) * 10) / 10;
+  if (exact === sc.score) return 'Total subtracted ' + pen + ', so 100 \u2212 ' + pen + ' = ' + sc.score + '.';
+  return 'Total subtracted ' + pen + '. 100 \u2212 ' + pen + ' = ' + exact + ', rounded to ' + sc.score + '.';
+}
 function damageView() {
   const r = S.cur;
   const d = S.draft;
@@ -2262,7 +2269,7 @@ function reportView() {
       return '<div class="score-row"><div class="score-num"><strong>' + sc.score + '</strong><span>/ 100</span></div>'
         + '<div class="score-txt"><strong>' + esc(sc.grade) + '</strong>'
         + '<span>' + sc.count + ' finding' + (sc.count === 1 ? '' : 's') + ' recorded by hand across ' + (function () { const parts = {}; list.forEach((d) => { parts[d.part] = 1; }); return Object.keys(parts).length; })() + ' panel(s).</span>'
-        + '<span class="score-rule">How the number works: start at 100. A minor finding subtracts 6 points, a moderate one 12, a severe one 20. When a size is measured, those points are multiplied by 1 + (log10 of the area in cm², capped at 1.5) ÷ 2, so a large severe dent costs more than a small one. The working for this car: ' + (worked ? '<ul class="score-work">' + worked + '</ul>Total subtracted ' + (Math.round(sc.penalty * 10) / 10) + ', so 100 − ' + (Math.round(sc.penalty * 10) / 10) + ' = ' + sc.score + '.' : 'no findings, so nothing is subtracted.') + ' It is a working index for comparing inspections of the same car, not a market valuation.</span>'
+        + '<span class="score-rule">How the number works: start at 100. A minor finding subtracts 6 points, a moderate one 12, a severe one 20. When a size is measured, those points are multiplied by 1 + (log10 of the area in cm², capped at 1.5) ÷ 2, so a large severe dent costs more than a small one. The working for this car: ' + (worked ? '<ul class="score-work">' + worked + '</ul>' + scoreSentence(sc) : 'no findings, so nothing is subtracted.') + ' It is a working index for comparing inspections of the same car, not a market valuation.</span>'
         + '</div></div>';
     })()
     + '</div>'
@@ -3063,4 +3070,4 @@ applyLang(document.body);
 })();
 </script>
 </body>
-    </html>
+      </html>
