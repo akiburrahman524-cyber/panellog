@@ -1014,6 +1014,11 @@ const PARTS = [
   { id: 'grille', en: 'Grille', bn: 'গ্রিল' },
   { id: 'bonnet', en: 'Bonnet', bn: 'বনেট' },
   { id: 'boot', en: 'Boot lid', bn: 'বুট ঢাকনা' },
+  { id: 'bed', en: 'Pickup bed', bn: 'পিকআপ বেড' },
+  { id: 'tailgate', en: 'Tailgate', bn: 'টেইলগেট' },
+  { id: 'door-slide-l', en: 'Left sliding door', bn: 'বাম স্লাইডিং দরজা' },
+  { id: 'door-slide-r', en: 'Right sliding door', bn: 'ডান স্লাইডিং দরজা' },
+  { id: 'door-rear', en: 'Rear door', bn: 'পিছনের দরজা' },
   { id: 'roof', en: 'Roof', bn: 'ছাদ' },
   { id: 'screen-front', en: 'Windscreen', bn: 'সামনের গ্লাস' },
   { id: 'screen-rear', en: 'Rear glass', bn: 'পিছনের গ্লাস' },
@@ -1073,6 +1078,25 @@ const REGIONS = {
   OT: { label: 'Other', cur: 'MYR', units: 'metric', states: [] }
 };
 function statesOf(region) { const r = REGIONS[region]; return r ? r.states : STATES_MY; }
+const BODY_TYPES = [
+  { id: 'sedan', en: 'Sedan', bn: 'সেডান' },
+  { id: 'hatchback', en: 'Hatchback', bn: 'হ্যাচব্যাক' },
+  { id: 'suv', en: 'SUV', bn: 'এসইউভি' },
+  { id: 'pickup', en: 'Pickup', bn: 'পিকআপ' },
+  { id: 'van', en: 'Van / minivan', bn: 'ভ্যান' },
+  { id: 'coupe', en: 'Coupe', bn: 'কুপে' }
+];
+/* The diagram draws these panels, and the panel list offers exactly what the
+   drawing shows, so a pickup never offers a boot lid and a van never offers a
+   pickup bed. */
+const BODY_ONLY = { pickup: ['bed', 'tailgate'], van: ['door-slide-l', 'door-slide-r', 'door-rear'] };
+const BODY_HIDES = { pickup: ['boot'], van: ['boot'] };
+function partsFor(bodyType) {
+  const t = bodyType || 'sedan';
+  const only = [].concat(...Object.keys(BODY_ONLY).filter((k) => k !== t).map((k) => BODY_ONLY[k]));
+  const hide = BODY_HIDES[t] || [];
+  return PARTS.filter((p) => only.indexOf(p.id) < 0 && hide.indexOf(p.id) < 0);
+}
 const partName = (id) => { const p = PARTS.find((x) => x.id === id); return p ? p.en : id; };
 const partBn = (id) => { const p = PARTS.find((x) => x.id === id); return p ? p.bn : ''; };
 const typeName = (id) => { const t = TYPES.find((x) => x.id === id); return t ? t.en : id; };
@@ -1200,7 +1224,7 @@ const S = { list: [], cur: null, tab: 'home', sel: null, draft: null, showNew: f
 function blankInspection() {
   return {
     id: uid(), schema: 1, createdAt: nowISO(), updatedAt: nowISO(), previousId: null,
-    vehicle: { plate: '', make: '', model: '', variant: '', year: '', colour: '', vin: '', mileage: '' },
+    vehicle: { plate: '', make: '', model: '', variant: '', year: '', colour: '', vin: '', mileage: '', bodyType: 'sedan' },
     meta: { date: todayLocal(), inspector: '', org: '', location: '', state: '', customer: '', phone: '', ref: '', region: 'MY', currency: 'MYR', units: 'metric' },
     shots: {}, damages: [], notes: ''
   };
@@ -1294,6 +1318,7 @@ function carSvg(opts) {
     return 'data-part="' + id + '"' + (extra || '') + focus + (inter ? '' : ' pointer-events="none"');
   };
   const S1 = (id) => (sel === id ? ' data-sel="1"' : '');
+  const bt = o.body || 'sedan';
   const body = 'fill="url(#pl-body)" stroke="#a89c85" stroke-width="1.1"';
   const glass = 'fill="url(#pl-glass)" stroke="#a89c85" stroke-width="1.1"';
   let g = '';
@@ -1332,16 +1357,28 @@ function carSvg(opts) {
   g += '<path d="M268 172 H250 V276 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-fr') + S1('door-fr') + '/>';
   g += '<path d="M52 276 H70 V374 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-rl') + S1('door-rl') + '/>';
   g += '<path d="M268 276 H250 V374 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-rr') + S1('door-rr') + '/>';
-  // roof
-  g += '<rect x="72" y="222" width="176" height="152" rx="12" class="dg-hit dg-part" ' + body + ' ' + A('roof') + S1('roof') + '/>';
+  // roof (a van draws a longer one further down)
+  if (bt !== 'van') g += '<rect x="72" y="222" width="176" height="152" rx="12" class="dg-hit dg-part" ' + body + ' ' + A('roof') + S1('roof') + '/>';
   g += '<rect x="98" y="250" width="124" height="72" rx="6" fill="none" stroke="#bcb19c" stroke-width=".9" pointer-events="none"/>';
   // rear glass
   g += '<path d="M76 378 H244 Q246 404 250 430 H70 Q74 404 76 378 Z" class="dg-hit dg-glass" ' + glass + ' ' + A('screen-rear') + S1('screen-rear') + '/>';
   // quarters
   g += '<path d="M52 374 H70 V536 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('quarter-rl') + S1('quarter-rl') + '/>';
   g += '<path d="M268 374 H250 V536 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('quarter-rr') + S1('quarter-rr') + '/>';
-  // boot
-  g += '<path d="M70 432 H250 Q256 484 258 536 H62 Q64 484 70 432 Z" class="dg-hit dg-part" ' + body + ' ' + A('boot') + S1('boot') + '/>';
+  // rear deck: boot lid on a car, a bed and tailgate on a pickup, a rear door on a van
+  if (bt === 'pickup') {
+    g += '<path d="M70 432 H250 V506 H70 Z" class="dg-hit dg-part" ' + body + ' ' + A('bed') + S1('bed') + '/>';
+    g += '<path d="M78 444 V494 M100 444 V494 M122 444 V494 M144 444 V494 M166 444 V494 M188 444 V494 M210 444 V494 M232 444 V494" stroke="#bcb19c" stroke-width=".8" fill="none" pointer-events="none"/>';
+    g += '<path d="M64 506 H256 V536 H64 Z" class="dg-hit dg-part" fill="#e6dfd2" stroke="#a89c85" stroke-width="1.1" ' + A('tailgate') + S1('tailgate') + '/>';
+    g += '<path d="M70 514 H250" stroke="#a89c85" stroke-width=".8" fill="none" pointer-events="none"/>';
+  } else if (bt === 'van') {
+    g += '<path d="M72 222 H248 V506 H72 Z" class="dg-hit dg-part" ' + body + ' ' + A('roof') + S1('roof') + '/>';
+    g += '<path d="M52 300 H72 V400 H52 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-slide-l') + S1('door-slide-l') + '/>';
+    g += '<path d="M268 300 H248 V400 H268 Z" class="dg-hit dg-part" ' + body + ' ' + A('door-slide-r') + S1('door-slide-r') + '/>';
+    g += '<path d="M72 500 H248 V536 H72 Z" class="dg-hit dg-part" fill="url(#pl-glass)" stroke="#a89c85" stroke-width="1.1" ' + A('door-rear') + S1('door-rear') + '/>';
+  } else {
+    g += '<path d="M70 432 H250 Q256 484 258 536 H62 Q64 484 70 432 Z" class="dg-hit dg-part" ' + body + ' ' + A('boot') + S1('boot') + '/>';
+  }
   // tail lamps
   g += '<path d="M68 540 H112 Q118 540 118 546 V556 Q118 562 112 562 H68 Q62 562 62 556 V546 Q62 540 68 540 Z" class="dg-hit dg-part" fill="#e3d3cb" stroke="#a89c85" stroke-width="1.1" ' + A('lamp-tail-l') + S1('lamp-tail-l') + '/>';
   g += '<path d="M252 540 H208 Q202 540 202 546 V556 Q202 562 208 562 H252 Q258 562 258 556 V546 Q258 540 252 540 Z" class="dg-hit dg-part" fill="#e3d3cb" stroke="#a89c85" stroke-width="1.1" ' + A('lamp-tail-r') + S1('lamp-tail-r') + '/>';
@@ -1734,6 +1771,7 @@ function captureView() {
     + '<div class="card-b"><div class="grid g3">'
     + fld({ label: 'Registration plate', bn: 'নম্বর প্লেট', bind: 'vehicle.plate', value: r.vehicle.plate, ph: 'WXY 1234', cls: 'plate', autocomplete: 'off' })
     + fld({ label: 'Make', bn: 'ব্র্যান্ড', bind: 'vehicle.make', value: r.vehicle.make, ph: 'Perodua' })
+    + fld({ label: 'Body type', bn: 'বডি টাইপ', bind: 'vehicle.bodyType', value: r.vehicle.bodyType || 'sedan', type: 'select', options: BODY_TYPES.map((b) => ({ v: b.id, t: b.en })) })
     + fld({ label: 'Model', bn: 'মডেল', bind: 'vehicle.model', value: r.vehicle.model, ph: 'Myvi' })
     + fld({ label: 'Variant', bn: 'ভ্যারিয়েন্ট', bind: 'vehicle.variant', value: r.vehicle.variant, ph: '1.5 AV' })
     + fld({ label: 'Year', bn: 'সাল', bind: 'vehicle.year', value: r.vehicle.year, type: 'number', ph: '2019', inputmode: 'numeric' })
@@ -1776,7 +1814,7 @@ function damageView() {
   const list = r.damages || [];
   const markers = list.map((x, i) => ({ x: x.x, y: x.y, sel: d && d.id === x.id }));
 
-  const partOpts = PARTS.map((p) => '<option value="' + p.id + '"' + (d && d.part === p.id ? ' selected' : '') + '>' + esc(p.en) + ' · ' + p.bn + '</option>').join('');
+  const partOpts = partsFor(S.cur && S.cur.vehicle ? S.cur.vehicle.bodyType : 'sedan').map((p) => '<option value="' + p.id + '"' + (d && d.part === p.id ? ' selected' : '') + '>' + esc(p.en) + ' · ' + p.bn + '</option>').join('');
   const shotOpts = '<option value="">No photo</option>' + SHOTS.filter((s) => r.shots && r.shots[s.key]).map((s) => {
     const selPhoto = d && d.photo && d.photo.source === 'Shot: ' + s.en;
     return '<option value="' + s.key + '"' + (selPhoto ? ' selected' : '') + '>Shot ' + (SHOTS.indexOf(s) + 1) + ' · ' + esc(s.en) + '</option>';
@@ -1827,7 +1865,7 @@ function damageView() {
     + '<p class="lede">' + list.length + ' finding' + (list.length === 1 ? '' : 's') + ' · ' + esc(money(totalOf(r), r.meta.currency)) + ' estimated. The diagram is a record of where you looked, not a detection result.</p></div>'
     + '<a class="btn ghost" href="#/i/' + r.id + '/capture">Back to photos</a></div>'
     + '<div class="mark-grid">'
-    + '<div class="mark-col-diagram"><div class="diagram-wrap" id="dg">' + carSvg({ markers: markers, sel: d ? d.part : null, interactive: true }) + '<div class="dg-markers">' + list.map((x, i) => '<button type="button" class="marker ' + (d && d.id === x.id ? 'sel' : '') + '" style="left:' + (clamp(Number(x.x), 0, 1) * 100).toFixed(2) + '%;top:' + (clamp(Number(x.y), 0, 1) * 100).toFixed(2) + '%" data-act="dmg-open" data-id="' + x.id + '" aria-label="Finding ' + (i + 1) + ': ' + esc(partName(x.part)) + '">' + (i + 1) + '</button>').join('') + '</div></div>'
+    + '<div class="mark-col-diagram"><div class="diagram-wrap" id="dg">' + carSvg({ markers: markers, sel: d ? d.part : null, interactive: true, body: S.cur && S.cur.vehicle ? S.cur.vehicle.bodyType : 'sedan' }) + '<div class="dg-markers">' + list.map((x, i) => '<button type="button" class="marker ' + (d && d.id === x.id ? 'sel' : '') + '" style="left:' + (clamp(Number(x.x), 0, 1) * 100).toFixed(2) + '%;top:' + (clamp(Number(x.y), 0, 1) * 100).toFixed(2) + '%" data-act="dmg-open" data-id="' + x.id + '" aria-label="Finding ' + (i + 1) + ': ' + esc(partName(x.part)) + '">' + (i + 1) + '</button>').join('') + '</div></div>'
     + '<div class="dg-hint"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg><span>Tap a panel, or Tab to it and press Enter, to open the finding editor. Choose the damage, then press Add finding.</span></div></div>'
     + '<div class="mark-col-side">' + form
     + '<section class="card" style="margin-top:0"><div class="card-h"><h2>Findings</h2><span class="hint">Numbered as on the car</span></div>'
@@ -1924,7 +1962,7 @@ function compareView() {
       const marks = sorted.map((x) => { const d = x.cur || x.prev; return { x: d.x, y: d.y, fill: colours[x.status] }; });
       const stat = (cls, k, v) => '<div class="cmp-stat ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
       return '<section class="card" style="margin-bottom:18px"><div class="card-h"><h2>Where the changes are</h2><span class="hint">Marked on the current panels</span></div>'
-        + '<div class="card-b cmp-map"><div class="diagram-wrap">' + carSvg({ markers: marks, interactive: false }) + '</div>'
+        + '<div class="card-b cmp-map"><div class="diagram-wrap">' + carSvg({ markers: marks, interactive: false, body: S.cur && S.cur.vehicle ? S.cur.vehicle.bodyType : 'sedan' }) + '</div>'
         + '<div class="cmp-map-side">'
         + '<div class="cmp-summary">'
         + stat('new', 'New', counts['new']) + stat('worse', 'Worse', counts.worse)
@@ -2199,6 +2237,7 @@ function reportView() {
     + def('Variant', v.variant) + def('Year', v.year)
     + '<div class="def"><dt>Body colour</dt><dd>' + (v.colourHex ? '<span class="swatch sm" style="background:' + esc(v.colourHex) + '"></span> ' : '') + esc(v.colour || '—') + (v.colourHex ? ' <span style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">' + esc(v.colourHex) + '</span>' : '') + (v.colourSource === 'estimated' ? ' <span class="badge" style="font-size:9.5px">estimated from photo</span>' : '') + '</dd></div>'
     + def('Chassis / VIN', v.vin)
+    + def('Body type', (BODY_TYPES.find((b) => b.id === (v.bodyType || 'sedan')) || {}).en || 'Sedan')
     + def('Odometer', v.mileage ? Number(v.mileage).toLocaleString('en-US') + ' ' + du(m) : '') + def('Customer', m.customer)
     + '</div></div>'
 
@@ -2212,7 +2251,7 @@ function reportView() {
     + '<div class="rp-sec allow-break"><h3>Photo record<span class="bn">ছবির রেকর্ড</span></h3><div class="shot-grid">' + shotCells + '</div></div>'
 
     + '<div class="rp-sec"><h3>Where the damage is<span class="bn">ক্ষতির অবস্থান</span></h3>'
-    + '<div class="rp-diagram"><div>' + carSvg({ markers: list.map((x) => ({ x: x.x, y: x.y })), interactive: false }) + '</div>'
+    + '<div class="rp-diagram"><div>' + carSvg({ markers: list.map((x) => ({ x: x.x, y: x.y })), interactive: false, body: r && r.vehicle ? r.vehicle.bodyType : 'sedan' }) + '</div>'
     + '<div class="rp-legend">' + (list.length ? list.map((x, i) => '<div><i class="k">' + (i + 1) + '</i><span>' + esc(partName(x.part)) + ' · ' + esc(typeName(x.type)) + ' · ' + esc(sevName(x.severity)) + '</span></div>').join('') : '<div style="color:var(--ink-3);font-style:italic">No damage marked.</div>') + '</div></div></div>'
 
     + '<div class="rp-sec"><h3>Damage summary<span class="bn">ক্ষতির সারসংক্ষেপ</span></h3>'
@@ -2481,7 +2520,16 @@ async function onPhotoChosen(file) {
     const k = pendingShotKey;
     cb = async (out) => { await applyShot(k, out); };
   }
-  if (!cb) { toast('That photo was not attached. Tap the photo slot and choose it again.', 5000); return; }
+  if (!cb && S.cur) {
+    /* A file that arrives with no slot waiting still belongs to the record:
+       put it in the first empty slot rather than losing it. */
+    const empty = shotDefs(S.cur).find((x) => !(S.cur.shots || {})[x.key]);
+    if (empty) {
+      const k = empty.key;
+      cb = async (out) => { await applyShot(k, out); };
+    }
+  }
+  if (!cb) { toast('That photo was not attached. Every photo slot is full, so add an extra view first.', 5000); return; }
   photoCb = null;
   const bad = checkImageFile(file);
   if (bad) { toast(bad, 4000); return; }
