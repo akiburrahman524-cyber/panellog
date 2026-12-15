@@ -1,0 +1,20 @@
+{
+  "name": "Panellog - Car Damage Inspector",
+  "short_name": "Panellog",
+  "description": "Record car damage by hand: guided photos, panel map, printable report. Works offline, no account.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F6F3",
+  "theme_color": "#111418",
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlBhbmVsbG9nIj4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMTExNDE4Ii8+CiAgPHJlY3QgeD0iOTYiIHk9Ijg4IiB3aWR0aD0iMzIwIiBoZWlnaHQ9IjMzNiIgcng9IjI4IiBmaWxsPSIjRjdGNkYzIi8+CiAgPHJlY3QgeD0iMTM2IiB5PSIxMjgiIHdpZHRoPSIyNDAiIGhlaWdodD0iMjU2IiByeD0iMTIiIGZpbGw9IiMxMTE0MTgiLz4KICA8cGF0aCBkPSJNMTg2IDMxNmgxNjRNMTg2IDI2OGgxNjRNMTg2IDIyMGgxNjQiIHN0cm9rZT0iI0Y3RjZGMyIgc3Ryb2tlLXdpZHRoPSIxOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iMzUyIiByPSIxNiIgZmlsbD0iI0M4NTUzRCIvPgo8L3N2Zz4K",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
