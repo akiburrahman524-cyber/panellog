@@ -618,6 +618,15 @@ html[data-theme="dark"] .steps-wrap::after{background:linear-gradient(to right, 
      the strip in normal flow under the header instead */
   .steps{position:static; top:auto; margin-top:0}
 }
+
+/* English and Bangla inside one heading or one strong label sit on separate
+   lines with real spacing, so the pair is readable in EN+বাং mode and never
+   collides when only one language is shown. */
+h1 .bn, h2 .bn, h3 .bn, h4 .bn, strong .bn, label .bn{
+  display:block; margin-top:4px; line-height:1.4;
+}
+body.lang-en h1 .bn, body.lang-en h2 .bn, body.lang-en h3 .bn, body.lang-en h4 .bn,
+body.lang-en strong .bn, body.lang-en label .bn{display:none !important}
 </style>
 </head>
 <body>
@@ -694,9 +703,20 @@ const fmtDate = (iso) => {
 };
 const money = (n, cur) => {
   const v = Number(n || 0);
-  const sym = { MYR: 'RM', BDT: '\u09F3', SGD: 'S$', USD: '$', IDR: 'Rp', THB: '\u0E3F' }[cur || 'MYR'] || '';
+  const sym = { MYR: 'RM', BDT: '\u09F3', SGD: 'S$', USD: '$', EUR: '\u20AC', GBP: '\u00A3', IDR: 'Rp', THB: '\u0E3F' }[cur || 'MYR'] || '';
   return sym + ' ' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
+/* Units follow the car's region, the same way currency does: an inspector
+   sets the region once and the odometer, the damage sizes and the report all
+   speak the same language. The stored numbers are exactly what was typed;
+   nothing is converted behind the inspector's back. */
+function unitsOf(meta) {
+  const m = meta || {};
+  const u = m.units || ((m.currency === 'USD' || m.currency === 'GBP') ? 'imperial' : 'metric');
+  return u === 'imperial' ? { d: 'mi', s: 'in' } : { d: 'km', s: 'cm' };
+}
+const du = (m) => unitsOf(m).d;
+const su = (m) => unitsOf(m).s;
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 function toast(msg, ms) {
   const t = $('#toast'); if (!t) return;
@@ -1032,8 +1052,23 @@ const SEVS = [
   { v: 2, en: 'Moderate', bn: 'মাঝারি' },
   { v: 3, en: 'Severe', bn: 'তীব্র' }
 ];
-const CURRENCIES = ['MYR', 'BDT', 'SGD', 'USD', 'IDR', 'THB'];
+const CURRENCIES = ['MYR', 'BDT', 'SGD', 'USD', 'EUR', 'GBP', 'IDR', 'THB'];
 const STATES_MY = ['Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Penang', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu', 'Kuala Lumpur', 'Labuan', 'Putrajaya'];
+/* One region choice sets currency, units and the state list together, so an
+   inspector picks the car's country once instead of three times. */
+const REGIONS = {
+  MY: { label: 'Malaysia', cur: 'MYR', units: 'metric', states: STATES_MY },
+  BD: { label: 'Bangladesh', cur: 'BDT', units: 'metric', states: ['Barishal', 'Chattogram', 'Dhaka', 'Khulna', 'Mymensingh', 'Rajshahi', 'Rangpur', 'Sylhet'] },
+  SG: { label: 'Singapore', cur: 'SGD', units: 'metric', states: ['Central', 'East', 'North', 'North-East', 'West'] },
+  TH: { label: 'Thailand', cur: 'THB', units: 'metric', states: ['Central', 'North', 'North-East', 'South'] },
+  ID: { label: 'Indonesia', cur: 'IDR', units: 'metric', states: ['Java', 'Kalimantan', 'Maluku', 'Papua', 'Sulawesi', 'Sumatra', 'Bali'] },
+  US: { label: 'United States', cur: 'USD', units: 'imperial', states: ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'] },
+  GB: { label: 'United Kingdom', cur: 'GBP', units: 'imperial', states: ['England', 'Northern Ireland', 'Scotland', 'Wales'] },
+  DE: { label: 'Germany', cur: 'EUR', units: 'metric', states: ['Baden-Wuerttemberg','Bavaria','Berlin','Brandenburg','Bremen','Hamburg','Hesse','Lower Saxony','Mecklenburg-Vorpommern','North Rhine-Westphalia','Rhineland-Palatinate','Saarland','Saxony','Saxony-Anhalt','Schleswig-Holstein','Thuringia'] },
+  EU: { label: 'Europe, other', cur: 'EUR', units: 'metric', states: [] },
+  OT: { label: 'Other', cur: 'MYR', units: 'metric', states: [] }
+};
+function statesOf(region) { const r = REGIONS[region]; return r ? r.states : STATES_MY; }
 const partName = (id) => { const p = PARTS.find((x) => x.id === id); return p ? p.en : id; };
 const partBn = (id) => { const p = PARTS.find((x) => x.id === id); return p ? p.bn : ''; };
 const typeName = (id) => { const t = TYPES.find((x) => x.id === id); return t ? t.en : id; };
@@ -1162,7 +1197,7 @@ function blankInspection() {
   return {
     id: uid(), schema: 1, createdAt: nowISO(), updatedAt: nowISO(), previousId: null,
     vehicle: { plate: '', make: '', model: '', variant: '', year: '', colour: '', vin: '', mileage: '' },
-    meta: { date: todayLocal(), inspector: '', org: '', location: '', state: '', customer: '', phone: '', ref: '', currency: 'MYR' },
+    meta: { date: todayLocal(), inspector: '', org: '', location: '', state: '', customer: '', phone: '', ref: '', region: 'MY', currency: 'MYR', units: 'metric' },
     shots: {}, damages: [], notes: ''
   };
 }
@@ -1523,7 +1558,7 @@ function homeView() {
   }).join('') + '</div>' : '<div class="empty"><strong>No inspections yet</strong>Start one: it takes about five minutes for a full walk-around.</div>';
 
   const emptyFirst = list.length ? '' : '<section class="card" style="margin-bottom:22px"><div class="card-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">'
-    + '<div style="flex:1;min-width:220px"><strong style="font-family:var(--serif);font-size:17px">No inspections yet<span class="bn">এখনো কোনো পরিদর্শন নেই</span></strong>'
+    + '<div style="flex:1;min-width:220px"><strong style="font-family:var(--serif);font-size:18px;display:block">No inspections yet<span class="bn bn-block" style="margin-top:4px">এখনো কোনো পরিদর্শন নেই</span></strong>'
     + '<p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">A full walk-around takes about five minutes. Start one and it is kept in this browser, not on a server.</p></div>'
     + '<button class="btn solid" type="button" data-act="new">New inspection<span class="bn">নতুন পরিদর্শন</span></button></div></section>';
 
@@ -1700,16 +1735,18 @@ function captureView() {
     + fld({ label: 'Year', bn: 'সাল', bind: 'vehicle.year', value: r.vehicle.year, type: 'number', ph: '2019', inputmode: 'numeric' })
     + fld({ label: 'Colour', bn: 'রঙ', bind: 'vehicle.colour', value: r.vehicle.colour, ph: 'Metallic grey' })
     + fld({ label: 'Chassis / VIN', bn: 'চেসিস নম্বর', bind: 'vehicle.vin', value: r.vehicle.vin, ph: 'Optional' })
-    + fld({ label: 'Odometer (km)', bn: 'ওডোমিটার', bind: 'vehicle.mileage', value: r.vehicle.mileage, type: 'number', ph: '84500', inputmode: 'numeric' })
+    + fld({ label: 'Odometer (' + du(r.meta) + ')', bn: 'ওডোমিটার', bind: 'vehicle.mileage', value: r.vehicle.mileage, type: 'number', ph: '84500', inputmode: 'numeric' })
     + fld({ label: 'Inspection date', bn: 'তারিখ', bind: 'meta.date', value: r.meta.date, type: 'date' })
     + fld({ label: 'Inspector', bn: 'পরিদর্শক', bind: 'meta.inspector', value: r.meta.inspector, ph: 'Your name' })
     + fld({ label: 'Workshop or company', bn: 'ওয়ার্কশপ', bind: 'meta.org', value: r.meta.org, ph: 'Optional' })
     + fld({ label: 'Location', bn: 'স্থান', bind: 'meta.location', value: r.meta.location, ph: 'Petaling Jaya' })
-    + fld({ label: 'State', bn: 'রাজ্য', bind: 'meta.state', value: r.meta.state, type: 'select', options: [{ v: '', t: '—' }].concat(STATES_MY.map((s) => ({ v: s, t: s }))) })
+    + fld({ label: 'State', bn: 'রাজ্য', bind: 'meta.state', value: r.meta.state, type: 'select', options: [{ v: '', t: '—' }].concat(statesOf(r.meta.region || 'MY').map((s) => ({ v: s, t: s }))) })
     + fld({ label: 'Customer', bn: 'গ্রাহক', bind: 'meta.customer', value: r.meta.customer, ph: 'Optional' })
     + fld({ label: 'Phone', bn: 'ফোন', bind: 'meta.phone', value: r.meta.phone, ph: 'Optional', inputmode: 'tel' })
     + fld({ label: 'Job / claim ref', bn: 'রেফারেন্স', bind: 'meta.ref', value: r.meta.ref, ph: 'Optional' })
+    + fld({ label: 'Country / region', bn: 'দেশ বা অঞ্চল', bind: 'meta.region', value: r.meta.region || 'MY', type: 'select', options: Object.keys(REGIONS).map((k) => ({ v: k, t: REGIONS[k].label })) })
     + fld({ label: 'Currency', bn: 'মুদ্রা', bind: 'meta.currency', value: r.meta.currency, type: 'select', options: CURRENCIES.map((c) => ({ v: c, t: c })) })
+    + fld({ label: 'Units', bn: 'একক', bind: 'meta.units', value: r.meta.units || (r.meta.currency === 'USD' || r.meta.currency === 'GBP' ? 'imperial' : 'metric'), type: 'select', options: [{ v: 'metric', t: 'km & cm' }, { v: 'imperial', t: 'miles & inches' }] })
     + '</div>'
     + '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">'
     + '<span class="lbl" style="font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);display:block;margin-bottom:8px">Body colour<span class="bn" style="margin-left:6px">গাড়ির রঙ</span></span>'
@@ -1750,8 +1787,8 @@ function damageView() {
     + '<div class="field"><span class="lbl">Severity<span class="bn">তীব্রতা</span></span><div class="chips">'
     + SEVS.map((s) => '<button type="button" class="chip sev' + s.v + '" aria-pressed="' + (Number(d.severity) === s.v) + '" data-act="draft-sev" data-v="' + s.v + '">' + esc(s.en) + '<span class="bn">' + s.bn + '</span></button>').join('') + '</div></div>'
     + '<div class="grid g2" style="gap:12px">'
-    + '<div class="field"><label for="dl">Length (cm)<span class="bn">দৈর্ঘ্য</span></label><input id="dl" type="number" inputmode="decimal" data-draft="lenCm" value="' + esc(d.lenCm) + '" placeholder="e.g. 12"></div>'
-    + '<div class="field"><label for="dw">Width (cm)<span class="bn">প্রস্থ</span></label><input id="dw" type="number" inputmode="decimal" data-draft="widCm" value="' + esc(d.widCm) + '" placeholder="e.g. 3"></div>'
+    + '<div class="field"><label for="dl">Length (' + su(S.cur.meta) + ')<span class="bn">দৈর্ঘ্য</span></label><input id="dl" type="number" inputmode="decimal" data-draft="lenCm" value="' + esc(d.lenCm) + '" placeholder="e.g. 12"></div>'
+    + '<div class="field"><label for="dw">Width (' + su(S.cur.meta) + ')<span class="bn">প্রস্থ</span></label><input id="dw" type="number" inputmode="decimal" data-draft="widCm" value="' + esc(d.widCm) + '" placeholder="e.g. 3"></div>'
     + '</div>'
     + '<div class="field"><label for="dph">Photo of this spot<span class="bn">ছবি</span></label><select id="dph" data-act="draft-photo-select">' + shotOpts + '</select>'
     + '<div style="display:flex;gap:8px;align-items:center;margin-top:2px">'
@@ -1775,7 +1812,7 @@ function damageView() {
     return '<button class="dmg ' + (d && d.id === x.id ? 'sel' : '') + '" type="button" data-act="dmg-open" data-id="' + x.id + '">'
       + '<span class="no">' + (i + 1) + '</span>'
       + '<span class="txt"><strong>' + esc(partName(x.part)) + ' · ' + esc(typeName(x.type)) + '</strong>'
-      + '<span>' + esc(sevName(x.severity)) + (x.lenCm || x.widCm ? ' · ' + esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' cm' : '') + (x.note ? ' · ' + esc(x.note) : '') + (x.copied ? ' · <span class="badge accent" style="font-size:10px">From last visit</span>' : '') + '</span></span>'
+      + '<span>' + esc(sevName(x.severity)) + (x.lenCm || x.widCm ? ' · ' + esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' ' + su(r.meta) : '') + (x.note ? ' · ' + esc(x.note) : '') + (x.copied ? ' · <span class="badge accent" style="font-size:10px">From last visit</span>' : '') + '</span></span>'
       + '<span class="est">' + esc(money(x.estimate, r.meta.currency)) + '</span>'
       + (ph ? '<img class="dmg-photo" src="' + x.photo.data + '" alt="">' : '<span class="dmg-photo none">No photo</span>')
       + '</button>';
@@ -1828,7 +1865,7 @@ function cmpCell(d, side, cur) {
   return '<div class="cmp-cell">' + (ph ? '<img src="' + d.photo.data + '" alt="">' : '')
     + '<span class="c-txt"><span class="cmp-side">' + side + '</span>'
     + '<strong>' + esc(partName(d.part)) + ' · ' + esc(typeName(d.type)) + '</strong>'
-    + '<span>' + esc(sevName(d.severity)) + (d.lenCm || d.widCm ? ' · ' + esc([d.lenCm, d.widCm].filter(Boolean).join(' × ')) + ' cm' : '') + '</span>'
+    + '<span>' + esc(sevName(d.severity)) + (d.lenCm || d.widCm ? ' · ' + esc([d.lenCm, d.widCm].filter(Boolean).join(' × ')) + ' ' + su(cur.meta) : '') + '</span>'
     + '<em>' + esc(money(d.estimate, cur.meta.currency)) + '</em></span></div>';
 }
 function odoLine(prev, cur) {
@@ -2119,14 +2156,14 @@ function reportView() {
     + '<td data-l="Panel">' + esc(partName(x.part)) + '</td>'
     + '<td data-l="Damage">' + esc(typeName(x.type)) + '</td>'
     + '<td data-l="Severity">' + esc(sevName(x.severity)) + '</td>'
-    + '<td class="n" data-l="Size">' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' cm' : '—') + '</td>'
+    + '<td class="n" data-l="Size">' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' ' + su(r.meta) : '—') + '</td>'
     + '<td class="n" data-l="Estimate"><input class="est-input" type="number" inputmode="decimal" data-est="' + x.id + '" value="' + esc(x.estimate === '' || x.estimate == null ? '' : x.estimate) + '" placeholder="0.00" aria-label="Estimate for finding ' + (i + 1) + '"></td>'
     + '</tr>').join('') : '<tr><td colspan="6" style="color:var(--ink-3);font-style:italic">No damage recorded in this inspection.</td></tr>';
 
   const evidence = list.length ? '<div class="evidence">' + list.map((x, i) => '<div class="ev">'
     + '<div class="ph">' + (x.photo && x.photo.data ? '<img src="' + x.photo.data + '" alt="Photo of finding ' + (i + 1) + '">' : '<span class="none">No photo attached</span>') + '</div>'
     + '<div class="bd"><strong>' + (i + 1) + '. ' + esc(partName(x.part)) + ' — ' + esc(typeName(x.type)) + ', ' + esc(sevName(x.severity).toLowerCase()) + '</strong>'
-    + '<span>' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' cm' : 'Size not measured') + (x.photo && x.photo.source ? ' · ' + esc(x.photo.source) : '') + '</span>'
+    + '<span>' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' ' + su(r.meta) : 'Size not measured') + (x.photo && x.photo.source ? ' · ' + esc(x.photo.source) : '') + '</span>'
     + (x.note ? '<span>' + esc(x.note) + '</span>' : '')
     + '<span class="loc">Panel ' + esc(partName(x.part)) + ' · marked at ' + Math.round((Number(x.x) || 0) * 100) + '% / ' + Math.round((Number(x.y) || 0) * 100) + '%</span>'
     + '</div></div>').join('') + '</div>' : '<p style="font-size:13px;color:var(--ink-3)">No findings recorded.</p>';
@@ -2158,7 +2195,7 @@ function reportView() {
     + def('Variant', v.variant) + def('Year', v.year)
     + '<div class="def"><dt>Body colour</dt><dd>' + (v.colourHex ? '<span class="swatch sm" style="background:' + esc(v.colourHex) + '"></span> ' : '') + esc(v.colour || '—') + (v.colourHex ? ' <span style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">' + esc(v.colourHex) + '</span>' : '') + (v.colourSource === 'estimated' ? ' <span class="badge" style="font-size:9.5px">estimated from photo</span>' : '') + '</dd></div>'
     + def('Chassis / VIN', v.vin)
-    + def('Odometer', v.mileage ? Number(v.mileage).toLocaleString('en-US') + ' km' : '') + def('Customer', m.customer)
+    + def('Odometer', v.mileage ? Number(v.mileage).toLocaleString('en-US') + ' ' + du(m) : '') + def('Customer', m.customer)
     + '</div></div>'
 
     + '<div class="rp-sec"><h3>Inspection<span class="bn">পরিদর্শন</span></h3><div class="defs">'
@@ -2472,7 +2509,7 @@ function csvCell(v) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportCsv(r) {
-  const head = ['No', 'Panel', 'Damage', 'Severity', 'Length cm', 'Width cm', 'Note', 'Estimate', 'Currency', 'Photo attached'];
+  const head = ['No', 'Panel', 'Damage', 'Severity', 'Length', 'Width', 'Note', 'Estimate', 'Currency', 'Photo attached'];
   const rows = (r.damages || []).map((d, i) => [i + 1, partName(d.part), typeName(d.type), sevName(d.severity), d.lenCm || '', d.widCm || '', d.note || '', Number(d.estimate || 0).toFixed(2), r.meta.currency || 'MYR', d.photo && d.photo.data ? 'yes' : 'no']);
   const lines = [head].concat(rows).map((row) => row.map(csvCell).join(','));
   lines.push('');
@@ -2861,6 +2898,11 @@ function onChange(e) {
   if (el.dataset && el.dataset.bind) {
     setVal(el.dataset.bind, el.type === 'checkbox' ? el.checked : el.value);
     saveSoon();
+    if (el.dataset.bind === 'meta.region') {
+      const R2 = REGIONS[el.value] || REGIONS.MY;
+      setVal('meta.currency', R2.cur); setVal('meta.units', R2.units); setVal('meta.state', '');
+      render(); saveSoon(); return;
+    }
     if (el.dataset.bind === 'meta.currency') render();
     return;
   }
