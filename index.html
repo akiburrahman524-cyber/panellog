@@ -2461,14 +2461,36 @@ function checkVideoFile(file) {
   if (file.size > VIDEO_MAX) return 'That video is over 150 MB. Record a shorter clip.';
   return '';
 }
+/* A chosen file must never disappear without a word. If the callback that was
+   waiting for it is gone (a re-render or a route change while the phone's
+   picker was open), fall back to the slot that asked for it, and if even that
+   is unknown, say so instead of returning silently. */
+let pendingShotKey = null;
+async function applyShot(k, out) {
+  if (!S.cur) return;
+  if (!S.cur.shots) S.cur.shots = {};
+  S.cur.shots[k] = { data: out.data, w: out.w, h: out.h, ts: nowISO(), q: out.q || null };
+  await saveNow(); render();
+  toast('Photo saved · ' + shotName(k));
+  pendingShotKey = null;
+}
 async function onPhotoChosen(file) {
-  if (!file || !photoCb) return;
-  const cb = photoCb; photoCb = null;
+  if (!file) { toast('No file was chosen.', 4000); return; }
+  let cb = photoCb;
+  if (!cb && pendingShotKey && S.cur) {
+    const k = pendingShotKey;
+    cb = async (out) => { await applyShot(k, out); };
+  }
+  if (!cb) { toast('That photo was not attached. Tap the photo slot and choose it again.', 5000); return; }
+  photoCb = null;
   const bad = checkImageFile(file);
   if (bad) { toast(bad, 4000); return; }
   try {
     const out = await compressImage(file, 1600, 0.72);
     await cb(out);
+    if (pendingShotKey && S.cur && !S.cur.shots[pendingShotKey]) {
+      toast('That photo did not reach the record. Try the slot again.', 5000);
+    }
   } catch (e) { toast(e.message || 'That photo could not be read.'); }
 }
 async function onVideoChosen(file) {
@@ -2626,11 +2648,8 @@ async function onClick(e) {
     if (act === 'shot-camera' || act === 'shot-gallery') {
       const k = key;
       closeSheet();
-      pickPhoto(async (out) => {
-        S.cur.shots[k] = { data: out.data, w: out.w, h: out.h, ts: nowISO(), q: out.q || null };
-        await saveNow(); render();
-        toast('Photo saved · ' + shotName(k));
-      }, act === 'shot-camera');
+      pendingShotKey = k;
+      pickPhoto(async (out) => { await applyShot(k, out); }, act === 'shot-camera');
       return;
     }
     if (act === 'shot-blur') { openBlur(key); return; }
@@ -2996,4 +3015,4 @@ applyLang(document.body);
 })();
 </script>
 </body>
-  </html>
+    </html>
