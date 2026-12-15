@@ -602,6 +602,22 @@ html[data-theme="dark"] .steps-wrap::after{background:linear-gradient(to right, 
 /* header controls stay thumb-sized at every width */
 .bar-actions .btn{min-height:44px}
 .bar-actions .icon-btn{min-width:44px; min-height:44px}
+
+/* ---------- saved / not saved marker ---------- */
+.save-bar{display:flex; justify-content:flex-end; padding:0 var(--pad)}
+.save-bar:empty{display:none}
+.save-flag{font-family:var(--mono); font-size:11px; letter-spacing:.03em; color:var(--ink-3); min-height:0; padding:2px 0 4px}
+.save-flag.on{color:#2c6e49}
+.save-flag.err{color:#a8321f; font-weight:700}
+.save-flag button{font:inherit; text-decoration:underline; background:none; border:0; color:inherit; cursor:pointer; padding:0 0 0 4px}
+@media print{.save-bar{display:none!important}}
+
+/* ---------- phone landscape: reserve space for the step strip ---------- */
+@media (orientation:landscape) and (max-height:480px){
+  /* the header wraps taller than 69px here, so a 69px offset left a gap: keep
+     the strip in normal flow under the header instead */
+  .steps{position:static; top:auto; margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -645,6 +661,7 @@ html[data-theme="dark"] .steps-wrap::after{background:linear-gradient(to right, 
   <a class="step" href="#" data-step="report"><span class="step-n">04</span><span class="step-t">Report<span class="bn">রিপোর্ট</span></span></a>
 </nav>
 </div>
+<div class="save-bar no-print"><span id="save-flag" class="save-flag" role="status" aria-live="polite"></span></div>
 
 <main id="view" tabindex="-1"></main>
 
@@ -1073,6 +1090,16 @@ const store = {
     }
     return STORE.mode;
   },
+  /* A retry has to re-attempt the storage that failed, not the degraded one:
+     once a write fell back to localStorage or memory, put() never looks at
+     IndexedDB again, so "Retry now" would always fail. */
+  async reset() {
+    try { STORE.db = await idbOpen(); STORE.mode = 'idb'; return true; }
+    catch (e) {
+      try { localStorage.setItem(LS_KEY + '.probe', '1'); localStorage.removeItem(LS_KEY + '.probe'); STORE.mode = 'ls'; return true; }
+      catch (e2) { STORE.mode = 'mem'; return false; }
+    }
+  },
   async all() {
     if (STORE.mode === 'idb') {
       try { return await reqP(tx(STORE.db, 'readonly').getAll()); }
@@ -1300,17 +1327,43 @@ function carSvg(opts) {
 
 /* ------------------------------------------------------------------ saving */
 let saveTimer = null, savedAt = null;
-function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveNow(); }, 250); }
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 120); }
+/* A debounce alone loses the last keystroke when the page ends inside the
+   window: a reload, a back gesture, a phone that kills the tab. Flush the
+   pending write when the page is going away or going hidden, so the stored
+   value and the marker never disagree. */
+function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveNow(); } }
+addEventListener('pagehide', flushSave);
+addEventListener('beforeunload', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+let saveErr = false;
 async function saveNow() {
   if (!S.cur) return;
   S.cur.updatedAt = nowISO();
-  await store.put(S.cur);
+  try { saveErr = !(await store.put(S.cur)); } catch (e) { saveErr = true; }
   const i = S.list.findIndex((r) => r.id === S.cur.id);
   if (i >= 0) S.list[i] = S.cur; else S.list.push(S.cur);
-  savedAt = new Date();
+  if (!saveErr) savedAt = new Date();
   updateFoot();
+  setSaveFlag(saveErr ? 'err' : 'ok');
+}
+/* The quiet marker is driven by the write itself, not by a timer: it says
+   "Saved <time>" only after store.put resolved true, and switches to a loud
+   "Not saved" with a working retry when the write throws or falls back to
+   memory. Nothing here talks to a server: there is none. */
+function setSaveFlag(mode) {
+  const el = $('#save-flag'); if (!el) return;
+  if (!S.cur) { el.className = 'save-flag'; el.textContent = ''; return; }
+  if (mode === 'err') {
+    el.className = 'save-flag err';
+    el.innerHTML = 'Not saved — will retry <button type="button" data-act="retry-save">Retry now</button>';
+    return;
+  }
+  el.className = 'save-flag on';
+  el.textContent = 'Saved' + (savedAt ? ' ' + savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 }
 function updateFoot() {
+  setSaveFlag(saveErr ? 'err' : 'ok');
   const n = $('#store-note'); if (!n) return;
   const t = savedAt ? ' · saved ' + savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
   n.textContent = storageLabel() + t;
@@ -1469,7 +1522,12 @@ function homeView() {
       + '</a>';
   }).join('') + '</div>' : '<div class="empty"><strong>No inspections yet</strong>Start one: it takes about five minutes for a full walk-around.</div>';
 
-  return ''
+  const emptyFirst = list.length ? '' : '<section class="card" style="margin-bottom:22px"><div class="card-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">'
+    + '<div style="flex:1;min-width:220px"><strong style="font-family:var(--serif);font-size:17px">No inspections yet<span class="bn">এখনো কোনো পরিদর্শন নেই</span></strong>'
+    + '<p style="font-size:13.5px;color:var(--ink-2);margin-top:4px">A full walk-around takes about five minutes. Start one and it is kept in this browser, not on a server.</p></div>'
+    + '<button class="btn solid" type="button" data-act="new">New inspection<span class="bn">নতুন পরিদর্শন</span></button></div></section>';
+
+  return emptyFirst
     + '<section class="hero">'
     + '  <div class="hero-copy">'
     + '    <span class="kicker"><span class="en">Vehicle damage record · Malaysia</span><span class="bn bn-block" style="margin:0">গাড়ির ক্ষতির রেকর্ড · মালয়েশিয়া</span></span>'
@@ -2479,6 +2537,7 @@ function go(hash) { if (location.hash === hash) route(); else location.hash = ha
 
 async function onClick(e) {
   const t = e.target.closest('[data-act]');
+  if (t && t.dataset.act === 'retry-save') { t.textContent = 'Retrying…'; store.reset().then(() => saveNow()); return; }
   if (t) {
     const act = t.dataset.act;
     const key = t.dataset.key, id = t.dataset.id;
@@ -2891,4 +2950,4 @@ applyLang(document.body);
 })();
 </script>
 </body>
-</html>
+  </html>
