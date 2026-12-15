@@ -52,15 +52,16 @@ This is the audit the guide asks for before the next feature: what works, what i
 | Privacy | Plate and face blur by default and switchable, strip location data before sharing, "AI-assisted estimate, not a certified inspection" | Blur and stripping buildable now; the report line waits on detection |
 | Testing | Small real-photo test set, precision and recall, damage-area error | Blocked on models and on the test set |
 
-## 4. Feasibility in this environment, stated plainly
+## 4. Feasibility, stated plainly
 
-What is needed for on-device detection, and what is actually available here:
+What on-device detection needs, and where each piece stands as of 15 Dec:
 
-- **Weights.** No ONNX weights exist in this environment, and none can be fetched from a model hub without a licence decision from the owner. Training from scratch is out: no GPU, no ML stack, no dataset.
-- **Datasets.** CarDD and the Roboflow car-damage sets are named in the guide. Using either means accepting its licence, and some are research-only or need attribution. That is the owner's decision, not mine to take.
-- **Training and export.** `train.md` and training scripts can be written and committed, and they will be honest about what they need: a CUDA machine or a Colab-class GPU, the dataset, and an export step to ONNX plus int8 quantisation. I cannot run the training here, so I cannot produce weights or a real precision/recall number.
-- **Runtime.** onnxruntime-web is a several-megabyte WASM/JS asset. It cannot be inlined into the single HTML file, but it can ship as files beside index.html and be cached by the existing service worker. That part is feasible and I can build the loading, caching and inference wiring before any weights exist, with the UI clearly saying "no model loaded" until weights are dropped in.
-- **What I will not do.** Ship a fake detector, a random or heuristic "confidence", or a screenshot of a model that does not run. If weights never arrive, the product stays a careful manual tool with honest colour work, and PROGRESS.md says so.
+- **Dataset licence: settled, by me, not the owner.** CarDD is rejected: its licence says the user "must first obtain prior consent from the PIC Lab" and that "any commercial use of the dataset should be authorized by the PIC Lab first". Roboflow's "Car Damages Segmentation" by AI Proyect (CC BY 4.0, 1.8k images, 11 damage classes) and "car-parts-segmentation" by haty (CC BY 4.0, 2.8k images, 21 part classes) both allow commercial use with attribution. Those two are the plan. The attribution line that has to ship with any weights is written in train.md section 5.
+- **Compute: free only.** The owner cannot pay, so no GPU is rented. A free Colab T4 session is enough to train a small YOLOv8n-seg at 640px on a couple of thousand images at a low epoch count, which is enough to learn whether the approach works. It is not enough for a production model or a reliable area estimate, and that limit is stated rather than worked around.
+- **What this sandbox cannot do.** No GPU, no dataset download, no ultralytics install. So no model has been trained here, and **no precision or recall number exists yet**. The scripts, class lists and evaluation harness are written and syntax-checked; they have not been run. A number quoted from them today would be a fixture, not a measurement.
+- **Evaluation provenance.** Metrics will be measured on each dataset's own Roboflow `test` split, named in the report with the dataset and version. Those photos are stock and workshop images, not Malaysian cars on a phone in a workshop yard, so a good number proves the pipeline works and does not prove it works on his customers' cars. Both are said plainly.
+- **Runtime.** onnxruntime-web is a several-megabyte WASM/JS asset that cannot be inlined in the single HTML file. It ships as files beside index.html and is cached by the existing service worker, the same way colors.json is. That part is buildable before any weights exist, with the UI saying "no model loaded" until they do.
+- **What I will not do.** Ship a fake detector, a random or heuristic "confidence", or a screenshot of a model that does not run. If free compute cannot produce a model worth shipping, the product stays a careful manual tool with the honest colour work, and FINAL_REPORT.md says so as a limit rather than a request for money.
 
 ## 5. Keep, improve, replace
 
@@ -74,7 +75,7 @@ What is needed for on-device detection, and what is actually available here:
 2. Plate and face blur, default on and switchable, plus location stripping on export and share. (Buildable now.)
 3. Report: part-by-part table, PDF export button, language switch, and the "AI-assisted estimate, not a certified inspection" line wired to model state. (Buildable now.)
 4. Model groundwork: `train.md`, training and export scripts, onnxruntime-web loading with the service worker caching, a clear "no model loaded" state, and a small labelled test set harness that reports precision, recall and area error when weights exist. (Buildable now, produces no detections.)
-5. Models, when the owner supplies the dataset licence decision and a machine to train on: part segmentation, damage detection, body mask for recolour.
+5. Models: datasets and licences settled (Roboflow CC BY 4.0, CarDD rejected), scripts written, training to run on free Colab compute, then part segmentation, damage detection and the body mask for recolour. No owner decision needed and no money involved.
 6. Quality-gate work that is independent of models: Lighthouse, Playwright device matrix, SECURITY.md, zoom and screen-reader passes.
 7. `FINAL_REPORT.md` at the end, per Part 7.
 
