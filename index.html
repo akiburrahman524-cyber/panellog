@@ -1824,11 +1824,13 @@ function draftDefaults(part) {
   return { id: null, part: part || 'bumper-front', type: 'scratch', severity: 1, lenCm: '', widCm: '', note: '', estimate: '', x: null, y: null, placed: null, photo: null };
 }
 function scoreSentence(sc) {
-  const pen = Math.round(sc.penalty * 10) / 10;
-  if (pen >= 100) return 'Total subtracted ' + pen + ', which is more than 100, so the index stops at 0.';
-  const exact = Math.round((100 - pen) * 10) / 10;
-  if (exact === sc.score) return 'Total subtracted ' + pen + ', so 100 \u2212 ' + pen + ' = ' + sc.score + '.';
-  return 'Total subtracted ' + pen + '. 100 \u2212 ' + pen + ' = ' + exact + ', rounded to ' + sc.score + '.';
+  const pen = Math.round(sc.penalty * 100) / 100;
+  const shown = pen.toFixed(2);
+  if (pen >= 100) return 'The lines above add up to ' + shown + ', which is more than 100, so the index stops at 0.';
+  const exact = Math.round((100 - pen) * 100) / 100;
+  const exactShown = exact.toFixed(2);
+  if (exact === sc.score) return 'The lines above add up to ' + shown + ', so 100 \u2212 ' + shown + ' = ' + sc.score + '.';
+  return 'The lines above add up to ' + shown + '. 100 \u2212 ' + shown + ' = ' + exactShown + ', rounded to ' + sc.score + '.';
 }
 function damageView() {
   const r = S.cur;
@@ -2172,9 +2174,9 @@ function damageScore(r) {
   const parts = list.map((d) => {
     const base = SEV_POINTS[Number(d.severity)] || 6;
     const area = (Number(d.lenCm) || 0) * (Number(d.widCm) || 0);
-    const mult = area > 0 ? 1 + Math.min(1.5, Math.log10(1 + area) / 2) : 1;
-    const pts = base * mult;
-    penalty += pts;
+    const mult = area > 0 ? Math.round((1 + Math.min(1.5, Math.log10(1 + area) / 2)) * 1000) / 1000 : 1;
+    const pts = Math.round(base * mult * 100) / 100;
+    penalty = Math.round((penalty + pts) * 100) / 100;
     return { id: d.id, base: base, mult: mult, pts: pts, area: area, severity: Number(d.severity), part: d.part, type: d.type };
   });
   const score = Math.max(0, Math.round(100 - penalty));
@@ -2280,7 +2282,7 @@ function reportView() {
     + (function () {
       const sc = damageScore(r);
       const worked = sc.parts.length && sc.parts.length <= 12 ? sc.parts.map((p) => '<li>' + esc(partName(p.part)) + ' ' + esc(typeName(p.type)) + ': ' + esc(sevName(p.severity)) + ', ' + p.base + ' points'
-        + (p.area > 0 ? ' × ' + (Math.round(p.mult * 100) / 100) + ' (area ' + p.area + ' cm²) = ' + (Math.round(p.pts * 10) / 10) : '') + '</li>').join('') : '';
+        + (p.area > 0 ? ' × ' + (Math.round(p.mult * 1000) / 1000) + ' (area ' + p.area + ' cm²) = ' + p.pts.toFixed(2) : '') + '</li>').join('') : '';
       return '<div class="score-row"><div class="score-num"><strong>' + sc.score + '</strong><span>/ 100</span></div>'
         + '<div class="score-txt"><strong>' + esc(sc.grade) + '</strong>'
         + '<span>' + sc.count + ' finding' + (sc.count === 1 ? '' : 's') + ' recorded by hand across ' + (function () { const parts = {}; list.forEach((d) => { parts[d.part] = 1; }); return Object.keys(parts).length; })() + ' panel(s).</span>'
