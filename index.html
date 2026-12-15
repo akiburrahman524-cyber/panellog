@@ -1805,8 +1805,23 @@ function captureView() {
 }
 
 /* ------------------------------------------------------------------- damage */
+/* The centre of a panel in the drawing, as a fraction of the diagram box.
+   A finding added from the dropdown has no tap position, so it is placed on
+   the panel it names instead of at the middle of the car. */
+function partCentre(partId) {
+  const el = document.querySelector('#dg [data-part="' + partId + '"]');
+  const svg = document.querySelector('#dg svg');
+  if (!el || !svg || !el.getBBox) return null;
+  let bb;
+  try { bb = el.getBBox(); } catch (err) { return null; }
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const W = (vb && vb.width) || 320;
+  const H = (vb && vb.height) || 624;
+  if (!bb.width && !bb.height) return null;
+  return { x: clamp((bb.x + bb.width / 2) / W, 0.02, 0.98), y: clamp((bb.y + bb.height / 2) / H, 0.02, 0.98) };
+}
 function draftDefaults(part) {
-  return { id: null, part: part || 'bumper-front', type: 'scratch', severity: 1, lenCm: '', widCm: '', note: '', estimate: '', x: 0.5, y: 0.5, photo: null };
+  return { id: null, part: part || 'bumper-front', type: 'scratch', severity: 1, lenCm: '', widCm: '', note: '', estimate: '', x: null, y: null, placed: null, photo: null };
 }
 function scoreSentence(sc) {
   const pen = Math.round(sc.penalty * 10) / 10;
@@ -2210,11 +2225,11 @@ function reportView() {
     + '</tr>').join('') : '<tr><td colspan="6" style="color:var(--ink-3);font-style:italic">No damage recorded in this inspection.</td></tr>';
 
   const evidence = list.length ? '<div class="evidence">' + list.map((x, i) => '<div class="ev">'
-    + '<div class="ph">' + (x.photo && x.photo.data ? '<img src="' + x.photo.data + '" alt="Photo of finding ' + (i + 1) + '">' : '<span class="none">No photo attached</span>') + '</div>'
+    + '<div class="ph">' + (x.photo && x.photo.data ? '<img src="' + x.photo.data + '" alt="Photo of finding ' + (i + 1) + '">' : '<span class="none">Recorded without a photograph</span>') + '</div>'
     + '<div class="bd"><strong>' + (i + 1) + '. ' + esc(partName(x.part)) + ' — ' + esc(typeName(x.type)) + ', ' + esc(sevName(x.severity).toLowerCase()) + '</strong>'
     + '<span>' + (x.lenCm || x.widCm ? esc([x.lenCm, x.widCm].filter(Boolean).join(' × ')) + ' ' + su(r.meta) : 'Size not measured') + (x.photo && x.photo.source ? ' · ' + esc(x.photo.source) : '') + '</span>'
     + (x.note ? '<span>' + esc(x.note) + '</span>' : '')
-    + '<span class="loc">Panel ' + esc(partName(x.part)) + ' · marked at ' + Math.round((Number(x.x) || 0) * 100) + '% / ' + Math.round((Number(x.y) || 0) * 100) + '%</span>'
+    + '<span class="loc">Panel ' + esc(partName(x.part)) + (x.placed === 'panel' ? ' · pin placed on that panel; the inspector did not tap the diagram' : ' · marked at ' + Math.round((Number(x.x) || 0) * 100) + '% / ' + Math.round((Number(x.y) || 0) * 100) + '%') + '</span>'
     + '</div></div>').join('') + '</div>' : '<p style="font-size:13px;color:var(--ink-3)">No findings recorded.</p>';
 
   const cmpBlock = prev ? '<div class="rp-sec"><h3>Change since last inspection<span class="bn">আগের পরিদর্শনের তুলনা</span></h3>'
@@ -2269,7 +2284,7 @@ function reportView() {
       return '<div class="score-row"><div class="score-num"><strong>' + sc.score + '</strong><span>/ 100</span></div>'
         + '<div class="score-txt"><strong>' + esc(sc.grade) + '</strong>'
         + '<span>' + sc.count + ' finding' + (sc.count === 1 ? '' : 's') + ' recorded by hand across ' + (function () { const parts = {}; list.forEach((d) => { parts[d.part] = 1; }); return Object.keys(parts).length; })() + ' panel(s).</span>'
-        + '<span class="score-rule">How the number works: start at 100. A minor finding subtracts 6 points, a moderate one 12, a severe one 20. When a size is measured, those points are multiplied by 1 + (log10 of the area in cm², capped at 1.5) ÷ 2, so a large severe dent costs more than a small one. The working for this car: ' + (worked ? '<ul class="score-work">' + worked + '</ul>' + scoreSentence(sc) : 'no findings, so nothing is subtracted.') + ' It is a working index for comparing inspections of the same car, not a market valuation.</span>'
+        + '<span class="score-rule">How the number works: start at 100. A minor finding subtracts 6 points, a moderate one 12, a severe one 20. When a size is measured, those points are multiplied by 1 + half the base-10 log of (area in cm² + 1), and that half stops at 1.5, so nothing is multiplied by more than 2.5: a large severe dent costs more than a small one, and a very large one stops climbing at 999 cm². The working for this car: ' + (worked ? '<ul class="score-work">' + worked + '</ul>' + scoreSentence(sc) : 'no findings, so nothing is subtracted.') + ' It is a working index for comparing inspections of the same car, not a market valuation.</span>'
         + '</div></div>';
     })()
     + '</div>'
@@ -2321,7 +2336,9 @@ function reportView() {
         + '<p style="font-size:11.5px;color:var(--ink-3);margin-top:6px">Type a rate here and it is written onto every finding in that row as its estimate, so the row total is the rate times the count and the one total on this page, above, always matches. There is no second total: what you see in the findings table is the estimate. A row that shows no rate keeps whatever estimate was typed on that finding.</p></div>';
     })()
 
-    + '<div class="rp-sec allow-break"><h3>Photo evidence per finding<span class="bn">প্রতিটি ক্ষতির ছবি</span></h3>' + evidence + '</div>'
+    + '<div class="rp-sec allow-break"><h3>Photo evidence per finding<span class="bn">প্রতিটি ক্ষতির ছবি</span></h3>'
+    + '<p style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px">A photograph is optional on each finding. A finding marked "Recorded without a photograph" was entered by the inspector without one; that is not a missing file. The photo record above is the full set of photographs taken for this inspection.</p>'
+    + evidence + '</div>'
     + cmpBlock
 
     + (r.notes ? '<div class="rp-sec"><h3>Notes<span class="bn">নোট</span></h3><p style="font-size:13px">' + esc(r.notes) + '</p></div>' : '')
@@ -2762,8 +2779,17 @@ async function onClick(e) {
         id: d.id || uid(), part: d.part, type: d.type, severity: Number(d.severity) || 1,
         lenCm: d.lenCm, widCm: d.widCm, note: d.note,
         estimate: d.estimate === '' || d.estimate == null ? 0 : Number(d.estimate),
-        x: d.x, y: d.y, photo: d.photo || null, copied: false
+        x: d.x, y: d.y, placed: d.placed || null, photo: d.photo || null, copied: false
       };
+      if (!Number.isFinite(item.x) || !Number.isFinite(item.y)) {
+        const c = partCentre(item.part);
+        const same = (S.cur.damages || []).filter((x) => x.part === item.part && x.id !== item.id).length;
+        item.x = c ? clamp(c.x + ((same % 3) - 1) * 0.035, 0.02, 0.98) : 0.5;
+        item.y = c ? clamp(c.y + (Math.floor(same / 3) % 3) * 0.03, 0.02, 0.98) : 0.5;
+        item.placed = 'panel';
+      } else if (!item.placed) {
+        item.placed = 'tap';
+      }
       const i = (S.cur.damages || []).findIndex((x) => x.id === item.id);
       if (i >= 0) S.cur.damages[i] = item; else S.cur.damages.push(item);
       S.draft = null;
@@ -2774,7 +2800,7 @@ async function onClick(e) {
     if (act === 'dmg-open') {
       const dmg = (S.cur.damages || []).find((x) => x.id === id);
       if (!dmg) return;
-      S.draft = { id: dmg.id, part: dmg.part, type: dmg.type, severity: dmg.severity, lenCm: dmg.lenCm, widCm: dmg.widCm, note: dmg.note, estimate: dmg.estimate, x: dmg.x, y: dmg.y, photo: dmg.photo || null };
+      S.draft = { id: dmg.id, part: dmg.part, type: dmg.type, severity: dmg.severity, lenCm: dmg.lenCm, widCm: dmg.widCm, note: dmg.note, estimate: dmg.estimate, x: dmg.x, y: dmg.y, placed: dmg.placed || null, photo: dmg.photo || null };
       render();
       const panel = $('.form-panel'); if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
@@ -2841,7 +2867,7 @@ function activatePanel(partEl, clientX, clientY) {
   const y = clamp((cy - rect.top) / rect.height, 0.02, 0.98);
   const part = partEl.getAttribute('data-part');
   if (!S.draft) S.draft = draftDefaults(part);
-  S.draft.part = part; S.draft.x = x; S.draft.y = y;
+  S.draft.part = part; S.draft.x = x; S.draft.y = y; S.draft.placed = 'tap';
   render();
   const panel = $('.form-panel');
   if (panel) {
